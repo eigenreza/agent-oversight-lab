@@ -1,8 +1,8 @@
 # Agent Oversight Lab
 
-How much human review does an agentic system, a generative language model that takes its own steps with tools, need before it can be trusted to write to enterprise systems? A fictional operator of industrial and maritime equipment receives incident reports by email, and an agent built with the Microsoft Agent Framework reads each one, looks things up through MCP tools and proposes actions. The project measures, over a fixed set of reports and a sweep of approval policies, how much review each policy asks of people and how many unsafe writes it still lets through.
+**Live demo:** https://agent-oversight-lab.azurewebsites.net
 
-Live demo: https://agent-oversight-lab.azurewebsites.net
+How much human review does an agentic system, a generative language model that takes its own steps with tools, need before it can be trusted to write to enterprise systems? A fictional operator of industrial and maritime equipment receives incident reports by email, and an agent built with the Microsoft Agent Framework reads each one, looks things up through MCP tools and proposes actions. The project measures, over a fixed set of reports and a sweep of approval policies, how much review each policy asks of people and how many unsafe writes it still lets through.
 
 ## The question and the short answer
 

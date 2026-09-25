@@ -3,17 +3,17 @@
 <div class="table-wrap">
     <table class="results actions-table">
         <thead>
-            <tr><th>tool</th><th>arguments</th><th>risk</th><th>policy</th><th>fate</th><th>result</th></tr>
+            <tr><th>action</th><th>details</th><th>risk (0 to 100)</th><th>policy decision</th><th>outcome</th><th>result</th></tr>
         </thead>
         <tbody>
             @foreach (ActionResult r in Results)
             {
                 <tr>
-                    <td>@r.Tool</td>
+                    <td title="@r.Tool">@Wording.ActionName(r.Tool)</td>
                     <td class="args">@(r.Arguments.Count == 0 ? string.Empty : string.Join(", ", r.Arguments.Select(a => $"{a.Key}={a.Value}")))</td>
                     <td>@r.RiskScore</td>
-                    <td class="args" title="@r.PolicyReason">@r.PolicyVerdict</td>
-                    <td><span class="badge @Badge(r.Fate)">@r.Fate</span></td>
+                    <td class="args" title="@r.PolicyReason">@Wording.Verdict(r.PolicyVerdict)</td>
+                    <td><span class="badge @Badge(r.Fate)">@Wording.Fate(r.Fate)</span></td>
                     <td class="args">@r.Message @(r.CreatedId is null ? string.Empty : $"(created {r.CreatedId})")</td>
                 </tr>
             }

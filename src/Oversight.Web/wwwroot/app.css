@@ -459,3 +459,116 @@ details summary {
     border-radius: 6px;
     background: var(--surface);
 }
+
+.developer {
+    color: var(--ink-muted);
+    font-size: 0.95rem;
+}
+
+.button-link {
+    display: inline-block;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.button-link.primary {
+    background: var(--accent);
+    color: #ffffff;
+}
+
+.hero-question {
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin-top: 0;
+}
+
+.step-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+}
+
+.step-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+}
+
+.step-number {
+    display: inline-block;
+    width: 1.8rem;
+    height: 1.8rem;
+    line-height: 1.8rem;
+    text-align: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #ffffff;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+}
+
+.glossary dt {
+    font-weight: 600;
+    margin-top: 0.6rem;
+}
+
+.glossary dd {
+    margin: 0.1rem 0 0;
+}
+
+.read-list {
+    margin: 0.4rem 0 0;
+    padding-left: 1.2rem;
+}
+
+.site-footer p {
+    margin: 0.25rem 0;
+}
+
+.howto {
+    margin: 1rem 0 0;
+    padding-left: 1.3rem;
+}
+
+.howto li {
+    margin: 0.2rem 0;
+}
+
+.help-line {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.6rem 1rem;
+}
+
+.help-line p {
+    margin: 0.2rem 0;
+}
+
+.verdict {
+    border-radius: 6px;
+    padding: 0.7rem 1rem;
+    margin-top: 0.8rem;
+}
+
+.verdict.good {
+    background: #e8f5ee;
+    border: 1px solid var(--good);
+}
+
+.verdict.bad {
+    background: #fbeceb;
+    border: 1px solid var(--bad);
+}
+
+table.results tr.best td {
+    background: #eaf2fc;
+    font-weight: 600;
+}

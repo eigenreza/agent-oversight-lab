@@ -33,4 +33,7 @@ public sealed class DemoOptions
     public int LiveTokensPerMinute { get; set; } = 7_000;
 
     public string RepositoryUrl { get; set; } = "https://github.com/eigenreza/agent-oversight-lab";
+
+    /// <summary>Shown in the header and footer of every page.</summary>
+    public string DeveloperName { get; set; } = "Reza Azad Gholami";
 }

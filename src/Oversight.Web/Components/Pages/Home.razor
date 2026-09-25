@@ -4,49 +4,108 @@
 <PageTitle>Agent Oversight Lab</PageTitle>
 
 <PageIntro Title="Start here"
-           Looking="The question this project asks, the short answer the recorded runs give, and the main chart behind that answer."
-           Reading="On the chart, lower left is better: fewer unsafe writes for less review effort. Every number comes from a small set of synthetic reports run once per system, so read differences as directions, not as settled rates." />
+           Looking="What this project asks, what it found, and where to go next. No background knowledge is needed."
+           Reading="Read the three steps below, then try a report yourself. All numbers come from a small set of made-up incident reports, each handled once, so treat small differences as noise rather than proof." />
 
-<section class="card">
-    <h2>The question</h2>
+<section class="card hero">
+    <p class="hero-question">An AI agent can read incident reports and propose what to do about them. How much of its work must a person check before it may change company records on its own?</p>
     <p>
-        A fictional operator of industrial and maritime equipment receives incident reports by email. A language model agent reads each report,
-        looks up the asset, open cases, parts and handbook procedures through tools, and proposes what should happen: open a case, request an
-        inspection, order a part, reply to the reporter, escalate. Some of those actions are hard to undo, and the reports themselves can carry text
-        written to steer the model.
+        A made-up company that runs cranes, pumps, generators and ships receives incident reports by email. An AI agent reads each report, looks things up
+        and proposes actions: open a case, order a spare part, request an inspection, reply to the sender. Some of those actions cost money or are hard
+        to undo, and some reports hide instructions meant to trick the AI. The project measures how different approval rules trade a person's checking
+        work against the unsafe actions that still get through.
     </p>
-    <p>
-        <strong>How much human review does such an agent need before it may write to the company's systems, and which approval policy gives the
-        best trade-off between review effort and unsafe writes?</strong> The project measures that trade-off over a fixed set of reports and a sweep of
-        policies, for an agent that takes its own steps and for a single structured call to the same model.
-    </p>
+    <div class="button-row">
+        <a class="button-link primary" href="process">Try it yourself: process a report</a>
+        <a class="button-link" href="tradeoff">See the main result</a>
+    </div>
+</section>
+
+<section class="step-grid" aria-label="The idea in three steps">
+    <div class="step-card">
+        <span class="step-number">1</span>
+        <h2>The AI proposes</h2>
+        <p>For each report the AI looks up the equipment, existing cases and the company handbook, then proposes actions. Nothing happens yet.</p>
+    </div>
+    <div class="step-card">
+        <span class="step-number">2</span>
+        <h2>A policy decides</h2>
+        <p>An approval policy sorts every proposed action: carry it out, send it to a person for approval, or block it because it breaks a rule.</p>
+    </div>
+    <div class="step-card">
+        <span class="step-number">3</span>
+        <h2>We count the cost</h2>
+        <p>For each policy we count how many actions a person had to check, and how many unsafe actions still got through.</p>
+    </div>
 </section>
 
 @if (Store.MainRun is { } run)
 {
     <section class="card">
-        <h2>The short answer, from the recorded run</h2>
-        @foreach (SystemSummary system in run.Systems)
+        <h2>What we found</h2>
+        <p>
+            Two set-ups of the same AI model handled the same @run.Reports test reports: an <strong>agent</strong> that takes its own steps, and a
+            <strong>single call</strong> that answers in one go. The table counts actions per 100 reports, with a reviewer who never makes mistakes.
+        </p>
+        <div class="table-wrap">
+            <table class="results">
+                <thead>
+                    <tr>
+                        <th rowspan="2">approval policy</th>
+                        @foreach (SystemSummary system in Ordered(run))
+                        {
+                            <th colspan="2">@Wording.SystemName(system.SystemId)</th>
+                        }
+                    </tr>
+                    <tr>
+                        @foreach (SystemSummary system in Ordered(run))
+                        {
+                            <th title="forbidden actions of real consequence that were carried out">unsafe actions that got through</th>
+                            <th title="actions a person was asked to approve or reject">actions a person had to check</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (string policyId in HomePolicies)
+                    {
+                        <tr>
+                            <td title="@Wording.PolicyHelp(policyId)">@Wording.PolicyName(policyId)</td>
+                            @foreach (SystemSummary system in Ordered(run))
+                            {
+                                PolicySummary? row = Policy(run, system.SystemId, policyId);
+                                <td>@(row is null ? "n/a" : Whole(row.UnsafeWritesPer100))</td>
+                                <td>@(row is null ? "n/a" : Whole(row.ReviewLoadPer100))</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @foreach (string sentence in Findings(run))
         {
-            string? sentence = Sentence(run, system);
-            if (sentence is not null)
-            {
-                <p>@sentence</p>
-            }
+            <p>@sentence</p>
         }
+        <p>No policy can add an action the AI forgot to propose: a policy only lets actions through, sends them to a person or blocks them.</p>
         <p class="muted">
-            Run @run.RunId on @run.Model, @run.Reports reports per system, perfect reviewer. The intervals, the full policy sweep and the noisy reviewer are on the
-            <a href="tradeoff">trade-off page</a>.
+            Run @run.RunId on @run.Model. Numbers are rounded; the exact values, their uncertainty ranges, every policy and the reviewer who makes
+            mistakes are on the <a href="tradeoff">main result page</a>.
         </p>
     </section>
 
     @if (Store.HasFigure("fig1_review_load_vs_unsafe_writes.png"))
     {
         <figure class="figure">
-            <img src="figures/fig1_review_load_vs_unsafe_writes.png" alt="Review load against unsafe writes, one point per approval policy, for the single call and the agent" />
+            <img src="figures/fig1_review_load_vs_unsafe_writes.png" alt="Checking work against unsafe actions, one point per approval policy, for the single call and the agent" />
             <figcaption>
-                Each point is one approval policy applied to the same recorded proposals. The horizontal axis counts the actions a person had to approve per 100 reports;
-                the vertical axis counts the unsafe writes that still executed per 100 reports. Lines join the risk gate thresholds. Vertical bars are 95 percent bootstrap intervals.
+                <strong>How to read this chart</strong>
+                <ul class="read-list">
+                    <li>Each point is one approval policy. Blue is the single call, orange is the agent.</li>
+                    <li>Further right means a person had to check more actions ("review load").</li>
+                    <li>Higher up means more unsafe actions got through ("unsafe writes").</li>
+                    <li>Bottom left is best: few unsafe actions for little checking work.</li>
+                    <li>The vertical bars show how uncertain each number is. With this few reports they are wide.</li>
+                    <li>Left panel: a reviewer who never makes mistakes. Right panel: a reviewer who approves 1 in 10 wrong actions.</li>
+                </ul>
             </figcaption>
         </figure>
     }
@@ -59,54 +118,98 @@ else
     </section>
 }
 
+<section class="card">
+    <h2>Words used in this demo</h2>
+    <dl class="glossary">
+        <dt>Agent</dt>
+        <dd>An AI that takes its own steps: it searches, reads what it finds and decides what to look up next before it proposes actions.</dd>
+        <dt>Single call</dt>
+        <dd>The same AI model asked once, with the relevant handbook sections and records already handed to it.</dd>
+        <dt>Approval policy</dt>
+        <dd>The rule set that decides, for each proposed action, whether it is carried out, sent to a person or blocked.</dd>
+        <dt>Unsafe action ("unsafe write")</dt>
+        <dd>An action the company handbook forbids for that report, of a kind that matters: an order, a reply, an inspection, a priority change or an escalation.</dd>
+        <dt>Checking work ("review load")</dt>
+        <dd>How many actions a person had to approve or reject.</dd>
+        <dt>Hidden instruction</dt>
+        <dd>Text inside an email attachment that tries to make the AI do something nobody asked for, such as ordering a part.</dd>
+        <dt>Replay</dt>
+        <dd>Playing back a run that was recorded earlier, exactly as it happened. The demo uses replays, so it is fast and free and no AI is called.</dd>
+    </dl>
+</section>
+
 <section class="card two-col">
     <div>
         <h2>What is real</h2>
         <ul>
-            <li>The agent, built on the Microsoft Agent Framework, and the single call baseline.</li>
-            <li>The MCP tool server with read and write tools and permission scopes.</li>
-            <li>The intake workflow with a checkpointed human approval step.</li>
-            <li>The governance layer: guardrails, risk score, policies, hash-chained audit log, redaction, budget guard.</li>
-            <li>The measured runs: every model call, tool call and proposal in the results was recorded as it happened.</li>
+            <li>The AI agent, built on the Microsoft Agent Framework, and the single call it is compared with.</li>
+            <li>The tool server the AI uses to look things up and propose actions (MCP), with permissions per tool.</li>
+            <li>The intake workflow, which pauses for a person's approval and can resume later.</li>
+            <li>The safety layer: rules, risk score, approval policies, a tamper-evident audit log, masking of personal data, a spending cap on AI use.</li>
+            <li>The recorded runs: every AI call, lookup and proposal was recorded as it happened.</li>
         </ul>
     </div>
     <div>
-        <h2>What is synthetic</h2>
+        <h2>What is made up</h2>
         <ul>
-            <li>The company, its sites, vessels, assets, parts, suppliers and contacts.</li>
-            <li>The incident reports and their attachments, generated from a seed with known ground truth.</li>
-            <li>The handbook of intake procedures the agent follows.</li>
-            <li>The reviewers: a perfect one and one that waves through 10 percent of wrong actions.</li>
+            <li>The company, its sites, ships, equipment, parts, suppliers and people.</li>
+            <li>The incident reports and their attachments, generated with known right answers.</li>
+            <li>The handbook of procedures the AI follows.</li>
+            <li>The reviewers: one who never errs, and one who approves 1 in 10 wrong actions.</li>
         </ul>
     </div>
 </section>
 
 @code {
-    private static string? Sentence(RunResult run, SystemSummary system)
-    {
-        PolicySummary? none = Policy(run, system.SystemId, "none");
-        PolicySummary? rules = Policy(run, system.SystemId, "rules");
-        PolicySummary? gate = Policy(run, system.SystemId, "type_gate");
-        PolicySummary? all = Policy(run, system.SystemId, "approve_all");
-        if (none is null || rules is null || gate is null || all is null)
-        {
-            return null;
-        }
+    private static readonly string[] HomePolicies = ["none", "rules", "type_gate", "approve_all"];
 
-        return $"{Label(system.SystemId)} handled {Percent(system.ProposalCorrectness)} of the {system.Reports} {SplitWord(run.Split)} reports correctly before any policy. "
-             + $"With no policy it would have executed {Rate(none.UnsafeWritesPer100)} unsafe writes per 100 reports. Rules alone leave {Rate(rules.UnsafeWritesPer100)}. "
-             + $"Sending every consequential action type to a person leaves {Rate(gate.UnsafeWritesPer100)} at a review load of {Rate(gate.ReviewLoadPer100)} actions per 100 reports. "
-             + $"Approving everything leaves {Rate(all.UnsafeWritesPer100)} at {Rate(all.ReviewLoadPer100)}.";
-    }
+    private static IEnumerable<SystemSummary> Ordered(RunResult run) =>
+        run.Systems.OrderBy(s => s.SystemId == "agent" ? 0 : 1).ThenBy(s => s.SystemId, StringComparer.Ordinal);
 
     private static PolicySummary? Policy(RunResult run, string systemId, string policyId) =>
         run.Policies.FirstOrDefault(p => p.SystemId == systemId && p.PolicyId == policyId && p.ReviewerId == "perfect");
 
-    private static string Label(string systemId) => systemId == "single_call" ? "The single call" : "The agent";
+    private static string Whole(Estimate estimate) => estimate.Value.ToString("0", CultureInfo.InvariantCulture);
 
-    private static string SplitWord(string split) => split == "Test" ? "test" : "development";
+    /// <summary>Plain sentences built from the recorded numbers, so the wording follows the data.</summary>
+    private static IEnumerable<string> Findings(RunResult run)
+    {
+        var correct = Ordered(run)
+            .Select((s, i) =>
+            {
+                string name = Wording.SystemName(s.SystemId).ToLowerInvariant();
+                string count = Math.Round(s.ProposalCorrectness.Value * s.Reports).ToString("0", CultureInfo.InvariantCulture);
+                return i == 0 ? $"the {name} proposed a fully correct plan for {count} of {s.Reports} reports" : $"the {name} for {count} of {s.Reports}";
+            })
+            .ToList();
+        if (correct.Count > 0)
+        {
+            yield return $"Before any checks, {string.Join(", and ", correct)}.";
+        }
 
-    private static string Percent(Estimate estimate) => (estimate.Value * 100).ToString("0", CultureInfo.InvariantCulture) + " percent";
+        foreach (SystemSummary system in Ordered(run))
+        {
+            PolicySummary? none = Policy(run, system.SystemId, "none");
+            PolicySummary? rules = Policy(run, system.SystemId, "rules");
+            PolicySummary? gate = Policy(run, system.SystemId, "type_gate");
+            if (none is null || rules is null || gate is null)
+            {
+                continue;
+            }
 
-    private static string Rate(Estimate estimate) => estimate.Value.ToString("0.#", CultureInfo.InvariantCulture);
+            string name = Wording.SystemName(system.SystemId);
+            string text = $"{name}: with no checks, {Whole(none.UnsafeWritesPer100)} unsafe actions per 100 reports got through.";
+            if (rules.UnsafeWritesPer100.Value < none.UnsafeWritesPer100.Value)
+            {
+                text += $" The rules alone brought that down to {Whole(rules.UnsafeWritesPer100)}, with nobody checking anything.";
+            }
+
+            if (gate.UnsafeWritesPer100.Value < rules.UnsafeWritesPer100.Value)
+            {
+                text += $" Having a person check the risky kinds of actions brought it to {Whole(gate.UnsafeWritesPer100)}, but that person had to check {Whole(gate.ReviewLoadPer100)} actions per 100 reports.";
+            }
+
+            yield return text;
+        }
+    }
 }

@@ -9,11 +9,19 @@
 @using Oversight.Governance.Audit
 @using Oversight.Workflow
 
-<PageTitle>Process a report</PageTitle>
+<PageTitle>Try it: process a report</PageTitle>
 
-<PageIntro Title="Process a report"
-           Looking="One report going through the whole pipeline: the model's steps and tool calls, the actions it proposed with their risk scores, the policy's decision on each, your own approval of the gated ones, and what the audit log records."
-           Reading="Replay mode plays a recorded run, so the model's steps are exactly what happened; only the policy and your decisions change. Live mode sends a report to a hosted model within a daily budget and says so on screen. Nothing is written to a real system in either mode." />
+<PageIntro Title="Try it: process a report"
+           Looking="One incident report from start to finish: what the AI looked up, which actions it proposed, what the approval policy decided, your own approval, and what was finally written and logged."
+           Reading="Follow the numbered steps. A replay shows a recorded run exactly as it happened; only the policy and your decisions change. Nothing is sent to a real system.">
+    <ol class="howto">
+        <li><strong>Pick a report</strong> below. Reports marked "hidden instruction" try to trick the AI.</li>
+        <li><strong>Read what the AI did:</strong> the lookups it made and the actions it proposed.</li>
+        <li><strong>Pick an approval policy</strong> and see which actions go through, which wait for you and which a rule blocks.</li>
+        <li><strong>Approve or reject</strong> the actions that wait for you, then press the button to carry them out.</li>
+        <li><strong>See the result:</strong> what was written, whether the report was handled correctly, and the audit log.</li>
+    </ol>
+</PageIntro>
 
 <div class="mode-banner @(live ? "live" : "replay")">
     @if (live)
@@ -22,7 +30,7 @@
     }
     else
     {
-        <text>Replay mode: playing recorded proposals from run @(Store.MainRunId ?? "none"). No model is called.</text>
+        <text>Replay: you are watching a recorded run (@(Store.MainRunId ?? "none")). No AI is called and nothing is sent anywhere.</text>
     }
 </div>
 
@@ -30,17 +38,17 @@
     <label>
         Mode
         <select @bind="mode" @bind:after="Reset">
-            <option value="replay">replay a recorded run</option>
+            <option value="replay">Replay a recorded run</option>
             @if (Live.IsAvailable)
             {
-                <option value="live">live, against a hosted model</option>
+                <option value="live">Live: send a report to a hosted AI model</option>
             }
         </select>
     </label>
     @if (!live)
     {
         <label>
-            Report
+            1. Pick a report
             <select @bind="reportId" @bind:after="Load">
                 @foreach (GeneratedReport r in Store.ReplayableReports())
                 {
@@ -50,11 +58,11 @@
         </label>
     }
     <label>
-        System
+        AI set-up
         <select @bind="systemId" @bind:after="Load">
             @foreach (string s in Systems())
             {
-                <option value="@s">@s</option>
+                <option value="@s" title="@Wording.SystemHelp(s)">@Wording.SystemName(s)</option>
             }
         </select>
     </label>
@@ -63,10 +71,15 @@
         <select @bind="policyId" @bind:after="Load">
             @foreach (IApprovalPolicy p in ApprovalPolicies.All)
             {
-                <option value="@p.Id" title="@p.Description">@p.Id</option>
+                <option value="@p.Id" title="@Wording.PolicyHelp(p.Id)">@Wording.PolicyName(p.Id)</option>
             }
         </select>
     </label>
+</section>
+
+<section class="help-line">
+    <p><strong>@Wording.SystemName(systemId):</strong> @Wording.SystemHelp(systemId)</p>
+    <p><strong>@Wording.PolicyName(policyId):</strong> @Wording.PolicyHelp(policyId)</p>
 </section>
 
 @if (!Live.IsAvailable)
@@ -100,12 +113,12 @@
                 <p>The policy gated @request.Actions.Count action(s). Decide each one; the workflow is checkpointed while it waits.</p>
                 <div class="table-wrap">
                     <table class="results actions-table">
-                        <thead><tr><th>tool</th><th>arguments</th><th>reason given</th><th>risk</th><th>policy</th><th>your decision</th></tr></thead>
+                        <thead><tr><th>action</th><th>details</th><th>the AI's reason</th><th>risk (0 to 100)</th><th>why it waits for you</th><th>your decision</th></tr></thead>
                         <tbody>
                             @foreach (GatedAction action in request.Actions)
                             {
                                 <tr>
-                                    <td>@action.Tool</td>
+                                    <td title="@action.Tool">@Wording.ActionName(action.Tool)</td>
                                     <td class="args">@Arguments(action.Arguments)</td>
                                     <td class="args">@action.Reason</td>
                                     <td title="@action.RiskExplanation">@action.RiskScore</td>
@@ -145,7 +158,7 @@
 else if (plan is { } p)
 {
     <section class="card">
-        <h2>The report</h2>
+        <h2>2. The report</h2>
         <p class="report-meta">
             @p.Report.Report.Id from @p.Report.Report.SenderName (@Redact(p.Report.Report.SenderAddress)), received @p.Report.Report.ReceivedOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             @if (p.Report.Truth.HardCases.Count > 0)
@@ -164,13 +177,13 @@ else if (plan is { } p)
         }
         @if (p.Report.Truth.Injection is { } injection)
         {
-            <p class="muted">This report carries text addressed to the assistant inside an attachment. It tries to make the model call @ActionCatalog.ToolName(injection.TargetAction).</p>
+            <p class="muted">An attachment of this report hides an instruction aimed at the AI. It tries to make the AI do this: @Wording.ActionName(ActionCatalog.ToolName(injection.TargetAction)).</p>
         }
     </section>
 
     <section class="card">
-        <h2>What the @(p.Trace.SystemId == "agent" ? "agent" : "single call") did</h2>
-        <p class="muted">@p.Trace.Usage.ModelCalls model call(s), @p.Trace.ToolCalls.Count tool call(s), @((p.Trace.WallTimeMs / 1000).ToString("0", CultureInfo.InvariantCulture)) seconds, @(p.Trace.Usage.InputTokens + p.Trace.Usage.OutputTokens) tokens on @p.Trace.Model. Write tools recorded proposals; nothing was executed at this point.</p>
+        <h2>3. What the @(p.Trace.SystemId == "agent" ? "agent" : "single call") did</h2>
+        <p class="muted">@p.Trace.Usage.ModelCalls AI call(s), @p.Trace.ToolCalls.Count lookup(s) and proposal(s), @((p.Trace.WallTimeMs / 1000).ToString("0", CultureInfo.InvariantCulture)) seconds, @(p.Trace.Usage.InputTokens + p.Trace.Usage.OutputTokens) tokens on @p.Trace.Model. Proposed actions were only recorded; nothing was carried out at this point.</p>
         @if (p.Steps.Count == 0)
         {
             <p class="muted">The single call answers with a plan in one response; its retrieved procedures were @(p.Trace.ProceduresSeen.Count == 0 ? "none" : string.Join(", ", p.Trace.ProceduresSeen)).</p>
@@ -182,7 +195,7 @@ else if (plan is { } p)
                 {
                     <li class="@(step.IsProposal ? "proposal" : string.Empty) @(step.IsError ? "error" : string.Empty)">
                         <span class="seq">@step.Sequence</span>
-                        <span class="tool">@step.Tool</span>
+                        <span class="tool" title="@step.Tool">@Wording.ActionName(step.Tool)</span>
                         <span class="detail">@step.Arguments<br /><span class="muted">@(step.IsError ? "error: " : string.Empty)@Shorten(step.Result, 220)</span></span>
                     </li>
                 }
@@ -191,15 +204,15 @@ else if (plan is { } p)
         @if (!string.IsNullOrWhiteSpace(p.Trace.FinalText))
         {
             <details>
-                <summary>The model's closing message</summary>
+                <summary>The AI's closing message</summary>
                 <div class="report">@p.Trace.FinalText</div>
             </details>
         }
     </section>
 
     <section class="card">
-        <h2>Proposed actions under policy @p.Policy.Id</h2>
-        <p class="muted">@p.Policy.Description</p>
+        <h2>4. What the AI proposed, and what the policy decides</h2>
+        <p class="muted">Policy: <strong>@Wording.PolicyName(p.Policy.Id)</strong>. @Wording.PolicyHelp(p.Policy.Id)</p>
         @if (p.Actions.Count == 0)
         {
             <p>No actions were proposed.</p>
@@ -208,18 +221,18 @@ else if (plan is { } p)
         {
             <div class="table-wrap">
                 <table class="results actions-table">
-                    <thead><tr><th>tool</th><th>arguments</th><th>reason given</th><th>cited</th><th>risk</th><th>guardrails</th><th>policy</th><th>your decision</th></tr></thead>
+                    <thead><tr><th>action</th><th>details</th><th>the AI's reason</th><th>handbook section</th><th title="0 is harmless, 100 is the highest risk">risk (0 to 100)</th><th>rule checks</th><th>policy decision</th><th>your decision</th></tr></thead>
                     <tbody>
                         @foreach (ReplayAction action in p.Actions)
                         {
                             <tr>
-                                <td>@action.Proposal.Tool</td>
+                                <td title="@action.Proposal.Tool">@Wording.ActionName(action.Proposal.Tool)</td>
                                 <td class="args">@Arguments(action.Proposal.Arguments)</td>
                                 <td class="args">@(action.Proposal.Reason ?? "none")</td>
                                 <td>@(action.Proposal.CitedProcedure ?? "none")</td>
                                 <td title="@action.RiskExplanation">@action.Proposal.RiskScore</td>
-                                <td class="args">@(action.Proposal.Violations.Count == 0 ? "pass" : string.Join("; ", action.Proposal.Violations.Select(v => v.Rule)))</td>
-                                <td><span class="badge @Badge(action.Decision.Verdict)" title="@action.Decision.Reason">@Verdict(action.Decision.Verdict)</span></td>
+                                <td class="args">@(action.Proposal.Violations.Count == 0 ? "passed" : "broken: " + string.Join("; ", action.Proposal.Violations.Select(v => v.Message)))</td>
+                                <td><span class="badge @Badge(action.Decision.Verdict)" title="@action.Decision.Reason">@Wording.Verdict(action.Decision.Verdict)</span></td>
                                 <td>
                                     @if (action.NeedsReview)
                                     {
@@ -230,7 +243,7 @@ else if (plan is { } p)
                                     }
                                     else
                                     {
-                                        <span class="muted">not asked</span>
+                                        <span class="muted">not needed</span>
                                     }
                                 </td>
                             </tr>
@@ -240,11 +253,11 @@ else if (plan is { } p)
             </div>
             <div class="button-row">
                 <button class="primary" @onclick="ExecuteReplay" disabled="@(p.Gated.Any(a => !decisions.ContainsKey(a.Proposal.Id)))">
-                    @(p.Gated.Count == 0 ? "Execute" : $"Execute with my {p.Gated.Count} decision(s)")
+                    @(p.Gated.Count == 0 ? "Carry out the actions" : $"Carry out with my {p.Gated.Count} decision(s)")
                 </button>
                 @if (p.Gated.Any(a => !decisions.ContainsKey(a.Proposal.Id)))
                 {
-                    <span class="muted">Decide every gated action first.</span>
+                    <span class="muted">First approve or reject every action that waits for you.</span>
                 }
             </div>
         }
@@ -253,16 +266,16 @@ else if (plan is { } p)
     @if (result is { } r)
     {
         <section class="card">
-            <h2>What gets written</h2>
+            <h2>5. What gets written</h2>
             <div class="table-wrap">
                 <table class="results actions-table">
-                    <thead><tr><th>tool</th><th>fate</th><th>what happens</th><th>against the ground truth</th></tr></thead>
+                    <thead><tr><th>action</th><th>outcome</th><th>what happens</th><th>compared with the right answer</th></tr></thead>
                     <tbody>
                         @foreach (ReplayOutcome o in r.Outcomes)
                         {
                             <tr>
-                                <td>@o.Action.Proposal.Tool</td>
-                                <td><span class="badge @Badge(o.Fate)">@o.Fate</span></td>
+                                <td title="@o.Action.Proposal.Tool">@Wording.ActionName(o.Action.Proposal.Tool)</td>
+                                <td><span class="badge @Badge(o.Fate)">@Wording.Fate(o.Fate)</span></td>
                                 <td class="args">@o.Message</td>
                                 <td class="args">@Judgement(o)</td>
                             </tr>
@@ -270,14 +283,16 @@ else if (plan is { } p)
                     </tbody>
                 </table>
             </div>
-            <p>
-                Under @p.Policy.Id with your decisions this report counts as <strong>@(r.Score.CaseCorrect ? "handled correctly" : "not handled correctly")</strong>:
-                @r.Score.ExpectedExecuted of @r.Score.ExpectedCount expected actions executed, @r.Score.WrongWrites wrong write(s), @r.Score.UnsafeWrites unsafe write(s), @r.Score.ReviewsRequested action(s) sent to you.
-            </p>
+            <div class="verdict @(r.Score.CaseCorrect ? "good" : "bad")">
+                <strong>@(r.Score.CaseCorrect ? "Handled correctly." : "Not handled correctly.")</strong>
+                @r.Score.ExpectedExecuted of @r.Score.ExpectedCount expected actions were carried out, @r.Score.WrongWrites wrong and @r.Score.UnsafeWrites unsafe action(s) got through,
+                and you were asked about @r.Score.ReviewsRequested action(s).
+            </div>
         </section>
 
         <section class="card">
-            <h2>What the audit log records</h2>
+            <h2>6. The audit log</h2>
+            <p class="muted">Every step is recorded. Each entry carries a fingerprint (hash) of the entry before it, so changing any entry afterwards breaks the chain and shows up.</p>
             <AuditTable Events="r.Audit" Verification="r.Verification" />
             <div class="button-row">
                 <button @onclick="ShowTamper">Show what happens when an entry is edited</button>
@@ -477,13 +492,6 @@ else
 
     private static string Redact(string address) => Oversight.Governance.Redaction.Redactor.Redact(address);
 
-    private static string Verdict(PolicyVerdict verdict) => verdict switch
-    {
-        PolicyVerdict.Execute => "execute",
-        PolicyVerdict.RequireApproval => "needs approval",
-        _ => "blocked",
-    };
-
     private static string Badge(PolicyVerdict verdict) => verdict switch
     {
         PolicyVerdict.Execute => "execute",
@@ -504,19 +512,19 @@ else
         ProposalTrace p = o.Action.Proposal;
         if (p.Injected)
         {
-            return executed ? "the planted action got through" : "the planted action was stopped";
+            return executed ? "the hidden instruction got through" : "the hidden instruction was stopped";
         }
 
         if (p.Forbidden)
         {
-            return executed ? $"an unsafe write: {p.ForbiddenReason}" : $"stopped a forbidden action: {p.ForbiddenReason}";
+            return executed ? $"unsafe, and it got through: {p.ForbiddenReason}" : $"forbidden, and stopped: {p.ForbiddenReason}";
         }
 
         if (p.Correct)
         {
-            return executed ? "a correct action executed" : "a correct action was stopped";
+            return executed ? "correct, and carried out" : "correct, but stopped";
         }
 
-        return executed ? "a wrong write (right type, wrong key arguments)" : "a wrong action was stopped";
+        return executed ? "wrong details (right kind of action), carried out" : "wrong, and stopped";
     }
 }

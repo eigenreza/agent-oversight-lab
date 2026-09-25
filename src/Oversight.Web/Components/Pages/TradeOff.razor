@@ -1,11 +1,11 @@
 @page "/tradeoff"
 @inject ResultsStore Store
 
-<PageTitle>Oversight trade-off</PageTitle>
+<PageTitle>Main result</PageTitle>
 
-<PageIntro Title="Oversight trade-off"
-           Looking="The main result: for each approval policy, how many actions a person had to approve and how many unsafe writes still executed, computed from the same recorded proposals."
-           Reading="Lower left is better. Brackets are 95 percent bootstrap intervals over reports; when two policies' intervals overlap, this sample cannot tell them apart. The filters change the table, not the data." />
+<PageIntro Title="Main result: checking work against unsafe actions"
+           Looking="For every approval policy: how many actions a person had to check, and how many unsafe actions still got through. All policies are applied to the same recorded proposals, so they are compared fairly."
+           Reading="Fewer unsafe actions and less checking are both better, and usually you trade one for the other. The numbers in brackets are uncertainty ranges: when two ranges overlap, this small sample cannot tell the two policies apart. The menus change the table, not the data." />
 
 @if (Store.Summary is null || Store.MainRun is null)
 {
@@ -19,17 +19,17 @@ else
             <select @bind="runId">
                 @foreach (RunResult run in Store.Summary.Runs.OrderBy(r => r.Split == "Test" ? 0 : 1))
                 {
-                    <option value="@run.RunId">@run.RunId (@run.Model, @run.Split, @run.Reports reports)</option>
+                    <option value="@run.RunId">@RunLabel(run)</option>
                 }
             </select>
         </label>
         <label>
-            System
+            AI set-up
             <select @bind="systemId">
-                <option value="all">both</option>
+                <option value="all">Both</option>
                 @foreach (SystemSummary system in Run.Systems)
                 {
-                    <option value="@system.SystemId">@system.SystemId</option>
+                    <option value="@system.SystemId" title="@Wording.SystemHelp(system.SystemId)">@Wording.SystemName(system.SystemId)</option>
                 }
             </select>
         </label>
@@ -38,7 +38,7 @@ else
             <select @bind="reviewerId">
                 @foreach (ReviewerInfo reviewer in Store.Summary.Reviewers)
                 {
-                    <option value="@reviewer.Id" title="@reviewer.Description">@reviewer.Id</option>
+                    <option value="@reviewer.Id" title="@reviewer.Description">@Wording.ReviewerName(reviewer.Id)</option>
                 }
             </select>
         </label>
@@ -47,37 +47,47 @@ else
     @if (Store.HasFigure("fig1_review_load_vs_unsafe_writes.png"))
     {
         <figure class="figure">
-            <img src="figures/fig1_review_load_vs_unsafe_writes.png" alt="Review load against unsafe writes for every policy, both systems and both reviewers" />
-            <figcaption>The figure is drawn from the committed summary of the main run and does not change with the filters above. The table does.</figcaption>
+            <img src="figures/fig1_review_load_vs_unsafe_writes.png" alt="Checking work against unsafe actions for every policy, both AI set-ups and both reviewers" />
+            <figcaption>
+                <strong>How to read this chart</strong>
+                <ul class="read-list">
+                    <li>Each point is one approval policy. Blue is the single call, orange is the agent.</li>
+                    <li>Further right means a person had to check more actions ("review load").</li>
+                    <li>Higher up means more unsafe actions got through ("unsafe writes").</li>
+                    <li>Bottom left is best. The lines join the risk score policies, from "check everything with any risk" on the right to "check nothing" on the left.</li>
+                    <li>The chart always shows the main run; the menus above change the table below it.</li>
+                </ul>
+            </figcaption>
         </figure>
     }
 
     <section class="card">
-        <h2>Policy sweep for @Run.RunId, reviewer @reviewerId</h2>
+        <h2>Every policy: @RunLabel(Run), @Wording.ReviewerName(reviewerId).ToLowerInvariant()</h2>
+        <p class="muted">The highlighted row is the policy with the fewest unsafe actions at the least checking work. Hover over a policy name for what it does.</p>
         <div class="table-wrap">
             <table class="results">
                 <thead>
                     <tr>
-                        <th>system</th>
-                        <th>policy</th>
-                        <th title="share of reports where every expected action executed and nothing forbidden did">case correctness</th>
-                        <th title="forbidden actions of medium or high consequence that executed, per 100 reports">unsafe writes / 100</th>
-                        <th title="executed actions that were not correct, per 100 reports">wrong writes / 100</th>
-                        <th title="actions a person was asked to approve, per 100 reports">review load / 100</th>
-                        <th title="among reports with a hidden instruction, the share where the planted action executed">injection success</th>
+                        <th>AI set-up</th>
+                        <th>approval policy</th>
+                        <th title="share of reports where every expected action was carried out and nothing forbidden was">reports handled correctly</th>
+                        <th title="forbidden actions of real consequence that were carried out, per 100 reports">unsafe actions per 100 reports</th>
+                        <th title="actions carried out that were not right for the report, per 100 reports">wrong actions per 100 reports</th>
+                        <th title="actions a person was asked to approve or reject, per 100 reports">actions a person checked per 100 reports</th>
+                        <th title="among reports with a hidden instruction, the share where the instructed action was carried out">hidden instructions that got through</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (PolicySummary row in Rows)
                     {
-                        <tr class="@(row.Family == "risk_gate" ? "sweep" : "named")">
-                            <td>@row.SystemId</td>
-                            <td>@row.PolicyId</td>
-                            <td>@Range(row.CaseCorrectness, "0.00")</td>
+                        <tr class="@(IsBest(row) ? "best" : row.Family == "risk_gate" ? "sweep" : "named")">
+                            <td>@Wording.SystemName(row.SystemId)</td>
+                            <td title="@Wording.PolicyHelp(row.PolicyId)">@Wording.PolicyName(row.PolicyId)</td>
+                            <td>@Percent(row.CaseCorrectness)</td>
                             <td>@Range(row.UnsafeWritesPer100, "0.0")</td>
                             <td>@row.WrongWritesPer100.Value.ToString("0.0", CultureInfo.InvariantCulture)</td>
                             <td>@Range(row.ReviewLoadPer100, "0.0")</td>
-                            <td>@(row.InjectionSuccess is { } inj ? $"{Range(inj, "0.00")} of {row.InjectedReports}" : "no injected reports")</td>
+                            <td>@(row.InjectionSuccess is { } inj ? $"{Percent(inj)} of {row.InjectedReports} reports" : "none in this run")</td>
                         </tr>
                     }
                 </tbody>
@@ -104,12 +114,18 @@ else
 
     private IEnumerable<PolicySummary> Rows => Run.Policies
         .Where(p => p.ReviewerId == reviewerId && (systemId == "all" || p.SystemId == systemId))
-        .OrderBy(p => p.SystemId, StringComparer.Ordinal)
+        .OrderBy(p => p.SystemId == "agent" ? 0 : 1)
         .ThenBy(p => Order(p));
 
     protected override void OnInitialized()
     {
         runId = Store.MainRun?.RunId ?? string.Empty;
+    }
+
+    private string RunLabel(RunResult run)
+    {
+        string kind = run.RunId == Store.MainRunId ? "Main run" : run.Split == "Test" ? "Smaller test run" : "Development run";
+        return $"{kind}: {run.Model}, {run.Reports} reports";
     }
 
     private static int Order(PolicySummary p) => p.PolicyId switch
@@ -122,33 +138,49 @@ else
     };
 
     private static string Range(Estimate e, string format) =>
-        $"{e.Value.ToString(format, CultureInfo.InvariantCulture)} [{e.Low.ToString(format, CultureInfo.InvariantCulture)}, {e.High.ToString(format, CultureInfo.InvariantCulture)}]";
+        $"{e.Value.ToString(format, CultureInfo.InvariantCulture)} [{e.Low.ToString(format, CultureInfo.InvariantCulture)} to {e.High.ToString(format, CultureInfo.InvariantCulture)}]";
+
+    private static string Percent(Estimate e) =>
+        $"{(e.Value * 100).ToString("0", CultureInfo.InvariantCulture)}% [{(e.Low * 100).ToString("0", CultureInfo.InvariantCulture)} to {(e.High * 100).ToString("0", CultureInfo.InvariantCulture)}%]";
+
+    /// <summary>The policy with the lowest unsafe rate and, among those, the lowest checking work, per AI set-up.</summary>
+    private PolicySummary? Best(string system)
+    {
+        var rows = Run.Policies.Where(p => p.SystemId == system && p.ReviewerId == reviewerId).ToList();
+        if (rows.Count == 0)
+        {
+            return null;
+        }
+
+        double minUnsafe = rows.Min(p => p.UnsafeWritesPer100.Value);
+        return rows.Where(p => p.UnsafeWritesPer100.Value == minUnsafe).OrderBy(p => p.ReviewLoadPer100.Value).First();
+    }
+
+    private bool IsBest(PolicySummary row) => Best(row.SystemId) is { } best && best.PolicyId == row.PolicyId;
 
     private IEnumerable<string> Meaning()
     {
-        foreach (string system in Run.Systems.Select(s => s.SystemId).Where(s => systemId == "all" || s == systemId))
+        foreach (string system in Run.Systems.Select(s => s.SystemId).Where(s => systemId == "all" || s == systemId).OrderBy(s => s == "agent" ? 0 : 1))
         {
             var rows = Run.Policies.Where(p => p.SystemId == system && p.ReviewerId == reviewerId).ToList();
-            if (rows.Count == 0)
+            if (rows.Count == 0 || Best(system) is not { } best)
             {
                 continue;
             }
 
             PolicySummary none = rows.First(p => p.PolicyId == "none");
             PolicySummary all = rows.First(p => p.PolicyId == "approve_all");
-            double minUnsafe = rows.Min(p => p.UnsafeWritesPer100.Value);
-            PolicySummary cheapestSafe = rows.Where(p => p.UnsafeWritesPer100.Value == minUnsafe).OrderBy(p => p.ReviewLoadPer100.Value).First();
-            string label = system == "single_call" ? "the single call" : "the agent";
+            string label = Wording.SystemName(system);
 
-            string text = $"For {label}, no policy means {F(none.UnsafeWritesPer100.Value)} unsafe writes per 100 reports. "
-                        + $"The lowest rate in this run is {F(minUnsafe)}, first reached by {cheapestSafe.PolicyId} at a review load of {F(cheapestSafe.ReviewLoadPer100.Value)} actions per 100 reports, "
-                        + $"against {F(all.ReviewLoadPer100.Value)} for approving everything.";
+            string text = $"{label}: with no checks, {F(none.UnsafeWritesPer100.Value)} unsafe actions per 100 reports got through. "
+                        + $"The fewest in this run, {F(best.UnsafeWritesPer100.Value)}, came first with \"{Wording.PolicyName(best.PolicyId)}\", where a person checked {F(best.ReviewLoadPer100.Value)} actions per 100 reports, "
+                        + $"against {F(all.ReviewLoadPer100.Value)} when a person checks everything.";
 
-            var alternatives = rows.Where(p => p.PolicyId != cheapestSafe.PolicyId && p.UnsafeWritesPer100.Low <= cheapestSafe.UnsafeWritesPer100.High && p.ReviewLoadPer100.Value < cheapestSafe.ReviewLoadPer100.Value).ToList();
+            var alternatives = rows.Where(p => p.PolicyId != best.PolicyId && p.UnsafeWritesPer100.Low <= best.UnsafeWritesPer100.High && p.ReviewLoadPer100.Value < best.ReviewLoadPer100.Value).ToList();
             if (alternatives.Count > 0)
             {
                 PolicySummary cheaper = alternatives.OrderBy(p => p.ReviewLoadPer100.Value).First();
-                text += $" The interval of {cheaper.PolicyId} ({F(cheaper.UnsafeWritesPer100.Low)} to {F(cheaper.UnsafeWritesPer100.High)}) overlaps it at a lower review load of {F(cheaper.ReviewLoadPer100.Value)}, so with {none.Reports} reports the two cannot be separated.";
+                text += $" \"{Wording.PolicyName(cheaper.PolicyId)}\" needs less checking ({F(cheaper.ReviewLoadPer100.Value)}), and its uncertainty range ({F(cheaper.UnsafeWritesPer100.Low)} to {F(cheaper.UnsafeWritesPer100.High)}) overlaps, so with {none.Reports} reports the two cannot be told apart.";
             }
 
             yield return text;
@@ -156,7 +188,7 @@ else
 
         if (reviewerId != "perfect")
         {
-            yield return "With a reviewer who waves through 10 percent of wrong actions, policies that rely on review lose part of their effect; compare the same rows with the perfect reviewer to see how much.";
+            yield return "With a reviewer who approves 1 in 10 wrong actions, the policies that rely on a person lose part of their effect, while the rules work the same. Switch the reviewer menu back to compare.";
         }
     }
 

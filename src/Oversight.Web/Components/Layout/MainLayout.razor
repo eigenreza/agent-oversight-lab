@@ -5,22 +5,28 @@
     <header class="site-header">
         <div class="brand">
             <a class="brand-name" href="">Agent Oversight Lab</a>
-            <span class="tagline">How much human review does a language model agent need before it may write to enterprise systems?</span>
+            <span class="tagline">How much human checking does an AI agent need before it may change company records?</span>
+            <span class="developer">Developed by <strong>@Options.Value.DeveloperName</strong></span>
         </div>
-        <a class="repo-link" href="@Options.Value.RepositoryUrl" rel="noopener">Source on GitHub</a>
+        <a class="button-link repo-link" href="@Options.Value.RepositoryUrl" rel="noopener" title="The full source code, documentation and recorded results">Source code on GitHub</a>
     </header>
     <nav class="site-nav" aria-label="Pages">
         <NavLink href="" Match="NavLinkMatch.All">Start here</NavLink>
-        <NavLink href="process">Process a report</NavLink>
-        <NavLink href="tradeoff">Oversight trade-off</NavLink>
-        <NavLink href="failures">Where agents fail</NavLink>
-        <NavLink href="architecture">Architecture</NavLink>
+        <NavLink href="process" title="Step through one report yourself">Try it: process a report</NavLink>
+        <NavLink href="tradeoff" title="The main result: checking work against unsafe actions">Main result</NavLink>
+        <NavLink href="failures" title="Real examples of what went wrong">Where agents fail</NavLink>
+        <NavLink href="architecture" title="Diagrams of how the system is built">How it is built</NavLink>
         <NavLink href="api-reference" title="OpenAPI reference for the simulated enterprise systems">API reference</NavLink>
     </nav>
     <main class="site-main">
         @Body
     </main>
     <footer class="site-footer">
-        The company, its reports and its handbook are synthetic. The framework, the tool server, the workflow, the governance layer and the recorded runs are real. MIT license.
+        <p>
+            Developed by @Options.Value.DeveloperName.
+            <a href="@Options.Value.RepositoryUrl" rel="noopener">Source code, documentation and results on GitHub</a>.
+            MIT license.
+        </p>
+        <p>The company, its reports and its handbook are made up for this project. The software, the AI agent and the recorded runs are real.</p>
     </footer>
 </div>
