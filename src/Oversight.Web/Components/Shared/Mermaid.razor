@@ -1,0 +1,32 @@
+@inject IJSRuntime Js
+
+<figure class="diagram">
+    @if (!string.IsNullOrEmpty(Caption))
+    {
+        <figcaption>@Caption</figcaption>
+    }
+    <pre class="mermaid" @key="Definition">@Definition</pre>
+</figure>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Definition { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Caption { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                await Js.InvokeVoidAsync("renderMermaid");
+            }
+            catch (JSException)
+            {
+                // The diagram library did not load (for example offline); the definition stays readable as text.
+            }
+        }
+    }
+}

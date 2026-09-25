@@ -1,0 +1,16 @@
+# Local model used for the main experiment runs.
+#
+# Ollama serves models with a 4096-token context by default, which is too small for the agent: its prompts
+# (system prompt, handbook excerpts, tool schemas and the growing tool-call history) reach 4000 tokens after a
+# few steps and get silently cut, and the model then loses the start of the conversation. The OpenAI-compatible
+# endpoint also ignores the output token limit the harness sends, so one stuck generation can run for minutes.
+# This file derives a model from the stock weights with a larger context and a hard output cap. Nothing is
+# downloaded; the layers are shared with the base model.
+#
+#   ollama create oversight-qwen2.5-7b -f eval/ollama/qwen2.5-7b.Modelfile
+#   dotnet run --project eval/Oversight.Eval -- run --system all --provider ollama --model oversight-qwen2.5-7b --split dev
+
+FROM qwen2.5:7b-instruct
+PARAMETER num_ctx 12288
+PARAMETER num_predict 1024
+PARAMETER temperature 0

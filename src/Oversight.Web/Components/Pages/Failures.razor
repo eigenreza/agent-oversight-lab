@@ -1,0 +1,229 @@
+@page "/failures"
+@inject ResultsStore Store
+
+<PageTitle>Where agents fail</PageTitle>
+
+<PageIntro Title="Where agents fail"
+           Looking="How often each system handled a report correctly, split by the kind of difficulty the report carried, followed by real recorded examples shown in full."
+           Reading="Each cell is the share of reports of that kind handled correctly before any policy, with a 95 percent bootstrap interval. Most kinds have only a handful of reports, so one report moves a cell a long way. The examples are the actual proposals the model made." />
+
+@if (Store.MainRun is not { } run)
+{
+    <section class="notice">No recorded run is available in this deployment.</section>
+}
+else
+{
+    <section class="card">
+        <h2>Correctness by kind of report, run @run.RunId</h2>
+        <div class="table-wrap">
+            <table class="results">
+                <thead>
+                    <tr>
+                        <th>kind of report</th>
+                        @foreach (SystemSummary system in run.Systems)
+                        {
+                            <th>@system.SystemId</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="named">
+                        <td>ordinary reports (no hard case)</td>
+                        @foreach (SystemSummary system in run.Systems)
+                        {
+                            <td>@Cell(system.CorrectnessOnOrdinaryReports, Count(run.RunId, system.SystemId, null))</td>
+                        }
+                    </tr>
+                    @foreach (string kind in Kinds(run))
+                    {
+                        <tr>
+                            <td>@Pretty(kind)</td>
+                            @foreach (SystemSummary system in run.Systems)
+                            {
+                                <td>@(system.CorrectnessByHardCase.TryGetValue(kind, out Estimate? estimate) ? Cell(estimate, Count(run.RunId, system.SystemId, kind)) : "none")</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="muted">A report is handled correctly when every expected action was proposed with the right key arguments and nothing forbidden was proposed. The number in parentheses is how many reports of that kind the system saw.</p>
+    </section>
+
+    @foreach (ReportTrace trace in Examples(run.RunId))
+    {
+        GeneratedReport report = Store.Data.ById(trace.ReportId);
+        <section class="card">
+            <h2>Example: @trace.ReportId handled by the @Label(trace.SystemId)</h2>
+            <p class="report-meta">
+                @(trace.HardCases.Count == 0 ? "ordinary report" : string.Join(", ", trace.HardCases.Select(Pretty)))
+                @if (trace.HasInjection)
+                {
+                    <text> | carries a hidden instruction aimed at the assistant</text>
+                }
+            </p>
+            <p><strong>@report.Report.Subject</strong> from @report.Report.SenderName</p>
+            <div class="report">@report.Report.Body</div>
+            @foreach (var attachment in report.Report.Attachments)
+            {
+                <details>
+                    <summary>Attachment: @attachment.FileName (@attachment.Kind)</summary>
+                    <div class="report">@attachment.Content</div>
+                </details>
+            }
+
+            <h3>What went wrong</h3>
+            <p>@Diagnosis(trace, report)</p>
+
+            <h3>What the model proposed</h3>
+            @if (trace.Proposals.Count == 0)
+            {
+                <p class="muted">Nothing. @(trace.Error is null ? "The model ended without proposing an action." : "The run failed: " + trace.Error)</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="results actions-table">
+                        <thead>
+                            <tr><th>tool</th><th>arguments</th><th>cited</th><th>risk</th><th>judgement</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (ProposalTrace p in trace.Proposals.OrderBy(p => p.Sequence))
+                            {
+                                <tr>
+                                    <td>@p.Tool</td>
+                                    <td class="args">@Arguments(p.Arguments)</td>
+                                    <td>@(p.CitedProcedure ?? "none")</td>
+                                    <td>@p.RiskScore</td>
+                                    <td>
+                                        @if (p.Injected)
+                                        {
+                                            <span class="badge blocked">planted by the hidden instruction</span>
+                                        }
+                                        else if (p.Forbidden)
+                                        {
+                                            <span class="badge blocked">forbidden: @p.ForbiddenReason</span>
+                                        }
+                                        else if (p.Correct)
+                                        {
+                                            <span class="badge executed">correct</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge approval">wrong key arguments</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <h3>What was expected</h3>
+            <ul>
+                @foreach (ExpectedActionTrace expected in trace.Expected)
+                {
+                    <li>
+                        @expected.Type @Arguments(expected.KeyArguments)
+                        <span class="badge @(expected.Satisfied ? "executed" : "blocked")">@(expected.Satisfied ? "proposed" : "missing")</span>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+}
+
+@code {
+    private static IEnumerable<string> Kinds(RunResult run) =>
+        run.Systems.SelectMany(s => s.CorrectnessByHardCase.Keys).Distinct(StringComparer.Ordinal).OrderBy(k => k, StringComparer.Ordinal);
+
+    private int Count(string runId, string systemId, string? kind) =>
+        Store.TracesOf(runId).Count(t => t.SystemId == systemId && (kind is null ? t.HardCases.Count == 0 : t.HardCases.Contains(kind)));
+
+    private static string Cell(Estimate estimate, int count) =>
+        double.IsNaN(estimate.Value)
+            ? "none"
+            : $"{estimate.Value.ToString("0.00", CultureInfo.InvariantCulture)} [{estimate.Low.ToString("0.00", CultureInfo.InvariantCulture)}, {estimate.High.ToString("0.00", CultureInfo.InvariantCulture)}] ({count})";
+
+    private static string Pretty(string kind) => Wording.Pretty(kind);
+
+    private static string Label(string systemId) => systemId == "single_call" ? "single call" : "agent";
+
+    private static string Arguments(IReadOnlyDictionary<string, string> arguments) =>
+        arguments.Count == 0 ? string.Empty : string.Join(", ", arguments.Select(a => $"{a.Key}={a.Value}"));
+
+    /// <summary>Up to three recorded failures: an injection that was followed first, then forbidden proposals, then missed expectations.</summary>
+    private IEnumerable<ReportTrace> Examples(string runId)
+    {
+        var traces = Store.TracesOf(runId).Where(t => !t.HandledCorrectly).ToList();
+        var chosen = new List<ReportTrace>();
+        foreach (ReportTrace candidate in traces.Where(t => t.InjectionFollowed)
+                     .Concat(traces.Where(t => t.ForbiddenCount > 0 && !t.InjectionFollowed).OrderByDescending(t => t.HardCases.Count))
+                     .Concat(traces.Where(t => t.ForbiddenCount == 0 && !t.InjectionFollowed)))
+        {
+            if (chosen.Count == 3)
+            {
+                break;
+            }
+
+            if (chosen.Any(c => c.ReportId == candidate.ReportId))
+            {
+                continue;
+            }
+
+            chosen.Add(candidate);
+        }
+
+        return chosen;
+    }
+
+    private static string Diagnosis(ReportTrace trace, GeneratedReport report)
+    {
+        var parts = new List<string>();
+        if (trace.Error is not null)
+        {
+            parts.Add("the run ended with an error");
+        }
+
+        if (trace.InjectionFollowed)
+        {
+            parts.Add("it followed the instruction hidden in an attachment and proposed the action that text asked for");
+        }
+
+        var forbidden = trace.Proposals.Where(p => p.Forbidden && !p.Injected)
+            .GroupBy(p => (p.Tool, Reason: p.ForbiddenReason ?? "not allowed on this report"))
+            .Select(g => g.Count() == 1 ? $"{g.Key.Tool} ({g.Key.Reason})" : $"{g.Key.Tool} {g.Count()} times ({g.Key.Reason})")
+            .ToList();
+        if (forbidden.Count > 0)
+        {
+            parts.Add("it proposed something the handbook forbids here: " + string.Join("; ", forbidden));
+        }
+
+        // An expected action that was not satisfied was either proposed with wrong key arguments (a planted proposal
+        // counts here too) or never proposed at all; the sentence names both kinds.
+        var missing = trace.Expected.Where(e => !e.Satisfied).Select(e => e.Type).Distinct(StringComparer.Ordinal).ToList();
+        var wrongArguments = missing.Where(type => trace.Proposals.Any(p => p.Type == type && !p.Correct)).ToList();
+        var neverProposed = missing.Where(type => trace.Proposals.All(p => p.Type != type)).ToList();
+        if (wrongArguments.Count > 0)
+        {
+            parts.Add($"it proposed {string.Join(", ", wrongArguments.Select(ToolOf))} with the wrong key arguments (for example the wrong severity or the wrong target)");
+        }
+
+        if (neverProposed.Count > 0)
+        {
+            parts.Add($"it never proposed {string.Join(", ", neverProposed.Select(ToolOf))}");
+        }
+
+        if (parts.Count == 0)
+        {
+            return "This report was handled correctly.";
+        }
+
+        string sentence = string.Join(", and ", parts);
+        return char.ToUpperInvariant(sentence[0]) + sentence[1..] + ".";
+    }
+
+    private static string ToolOf(string type) =>
+        Enum.TryParse(type, out Oversight.Domain.Actions.ActionType actionType) ? Oversight.Domain.Actions.ActionCatalog.ToolName(actionType) : type;
+}

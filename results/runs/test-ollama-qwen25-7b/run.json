@@ -1,0 +1,14 @@
+{
+  "run_id": "test-ollama-qwen25-7b",
+  "provider": "Ollama",
+  "model": "oversight-qwen2.5-7b",
+  "prompt_version": "p3",
+  "split": "Test",
+  "systems": [
+    "single_call",
+    "agent"
+  ],
+  "seed": 20240601,
+  "repeat": 1,
+  "dry_run": false
+}

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Oversight.UnitTests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Oversight.Domain/Oversight.Domain.csproj" />
+    <ProjectReference Include="../../src/Oversight.Synthetic/Oversight.Synthetic.csproj" />
+    <ProjectReference Include="../../src/Oversight.Governance/Oversight.Governance.csproj" />
+    <ProjectReference Include="../../src/Oversight.Tools/Oversight.Tools.csproj" />
+    <ProjectReference Include="../../src/Oversight.Agents/Oversight.Agents.csproj" />
+    <ProjectReference Include="../../eval/Oversight.Eval.Core/Oversight.Eval.Core.csproj" />
+    <ProjectReference Include="../../src/Oversight.Workflow/Oversight.Workflow.csproj" />
+    <ProjectReference Include="../../src/Oversight.Intake/Oversight.Intake.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

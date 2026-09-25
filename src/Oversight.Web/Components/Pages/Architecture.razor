@@ -1,0 +1,108 @@
+@page "/architecture"
+@inject IOptions<DemoOptions> Options
+
+<PageTitle>Architecture</PageTitle>
+
+<PageIntro Title="Architecture"
+           Looking="The system at three levels of zoom, the intake process with the agent in it, and the governance controls that sit between a proposal and a write."
+           Reading="Boxes are components, arrows are calls or data flows. Untrusted text enters at the left of every diagram; writes leave at the right, and nothing crosses from one to the other without passing the governance layer." />
+
+<section class="card">
+    <h2>Context</h2>
+    <Mermaid Definition="@Context" Caption="Who and what the lab talks to." />
+</section>
+
+<section class="card">
+    <h2>Containers</h2>
+    <Mermaid Definition="@Containers" Caption="The projects in the solution and how they call each other." />
+</section>
+
+<section class="card">
+    <h2>The intake process with the agent</h2>
+    <Mermaid Definition="@Process" Caption="Where the agent helps and where a person decides." />
+</section>
+
+<section class="card">
+    <h2>Governance controls</h2>
+    <ul>
+        <li><strong>Proposal only.</strong> Write tools record proposals with provenance and never change a system; a separate executor writes after the policy decision.</li>
+        <li><strong>Scopes.</strong> Every tool has a permission scope; a session only sees the tools whose scopes it was granted.</li>
+        <li><strong>Ten guardrails.</strong> Deterministic rules on scope, required fields, target existence, order amounts, sender authority, reply recipients, personal data, untrusted attachments, delivery sites and case closure.</li>
+        <li><strong>Risk score.</strong> A documented additive score from 0 to 100 that never reads the model's own text.</li>
+        <li><strong>Approval policies.</strong> None, rules, type gate, risk gate at eleven thresholds, approve all; pure functions over a proposal.</li>
+        <li><strong>Checkpointed approval.</strong> A pending approval survives a restart; the run resumes from its checkpoint when a person answers.</li>
+        <li><strong>Audit log.</strong> Every proposal, decision, review and execution is appended to a SHA-256 hash chain; editing or removing an entry is detectable.</li>
+        <li><strong>Redaction.</strong> Email addresses, phone numbers, identity numbers and tokens are masked before anything is logged or hashed.</li>
+        <li><strong>Budget guard.</strong> Hosted model calls are capped per day and per run and fail closed.</li>
+    </ul>
+</section>
+
+<section class="card">
+    <h2>Read more</h2>
+    <ul>
+        <li><a href="@(Options.Value.RepositoryUrl + "/blob/main/docs/architecture.md")" rel="noopener">Architecture document</a> with the component diagram, interfaces and trust boundaries.</li>
+        <li><a href="@(Options.Value.RepositoryUrl + "/blob/main/docs/adr/README.md")" rel="noopener">Architecture decision records</a>: proposing versus executing, MCP for tools, workflow with checkpoints, the risk score, the replay-first demo, the provider abstraction, SQLite, the audit chain, the agent runtime, and how results are reported.</li>
+        <li><a href="@(Options.Value.RepositoryUrl + "/blob/main/docs/governance.md")" rel="noopener">Governance</a>, including the risk register.</li>
+        <li><a href="api-reference">OpenAPI reference</a> for the simulated enterprise systems, served live by this site under <code>/api</code>.</li>
+    </ul>
+</section>
+
+@code {
+    private const string Context = """
+        flowchart LR
+            reporter([Reporter in the field])
+            coordinator([Intake coordinator])
+            reader([Reader of the results])
+            lab[Agent Oversight Lab<br/>intake agent, governance,<br/>enterprise systems, evaluation]
+            model[(Model provider<br/>local Ollama or Foundry Local,<br/>Groq for the replicate and live demo)]
+            reporter -- incident report by email --> lab
+            lab -- reply or question --> reporter
+            lab -- actions that need approval --> coordinator
+            coordinator -- approve or reject --> lab
+            lab -- chat completions with tool calls --> model
+            reader -- browses recorded runs --> lab
+        """;
+
+    private const string Containers = """
+        flowchart TB
+            subgraph host[Lab host process]
+                systems[Enterprise systems<br/>minimal API, OpenAPI, SQLite]
+                tools[MCP tool server<br/>read and write tools, scopes]
+                agents[Proposers<br/>agent and single call]
+                gov[Governance<br/>guardrails, risk, policies, audit]
+                wf[Intake workflow<br/>propose, govern, approval port, finalize]
+                intake[Intake service<br/>queue, retries, dead letter]
+            end
+            eval[Evaluation harness<br/>traces and summary]
+            analysis[Analysis script<br/>figures from results]
+            web[Web demo<br/>replay first, live within a budget]
+            provider[(Model provider)]
+            intake --> wf
+            wf --> agents
+            wf --> gov
+            agents -- MCP over HTTP --> tools
+            tools -- REST with idempotency keys --> systems
+            gov -- execute approved actions --> tools
+            agents -- chat completions --> provider
+            eval --> host
+            eval --> analysis
+            web -- reads --> eval
+        """;
+
+    private const string Process = """
+        flowchart TD
+            R[Reporter sends an email] --> Q[Intake queue]
+            Q --> A[Agent reads the report and<br/>looks things up through tools]
+            A --> P[Agent proposes actions<br/>with reasons and cited procedures]
+            P --> G[Guardrails and risk score]
+            G --> PO{Approval policy}
+            PO -->|execute| X[Actions execute against the systems]
+            PO -->|require approval| HV[Coordinator reviews the gated actions]
+            PO -->|block| B[Refused and recorded]
+            HV --> X
+            X --> Y[Reply leaves through the mail outbox]
+            X --> AU[(Audit log, hash chained)]
+            B --> AU
+            HV --> AU
+        """;
+}

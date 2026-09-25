@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Oversight.Tools</RootNamespace>
+    <Description>Model Context Protocol server exposing read and write tools over the enterprise systems, plus procedure search.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Oversight.Domain/Oversight.Domain.csproj" />
+    <ProjectReference Include="../Oversight.Synthetic/Oversight.Synthetic.csproj" />
+    <ProjectReference Include="../Oversight.Systems/Oversight.Systems.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+  </ItemGroup>
+
+</Project>

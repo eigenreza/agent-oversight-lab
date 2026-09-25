@@ -1,0 +1,14 @@
+{
+  "run_id": "dev-ollama-qwen25-7b",
+  "provider": "Ollama",
+  "model": "qwen2.5:7b-instruct",
+  "prompt_version": "p1",
+  "split": "Development",
+  "systems": [
+    "single_call",
+    "agent"
+  ],
+  "seed": 20240601,
+  "repeat": 1,
+  "dry_run": false
+}

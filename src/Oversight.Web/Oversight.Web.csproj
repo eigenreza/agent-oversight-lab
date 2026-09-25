@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>Oversight.Web</RootNamespace>
+    <Description>Live demo, public API surface and OpenAPI reference for the agent oversight lab.</Description>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <UserSecretsId>oversight-web</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Oversight.Domain/Oversight.Domain.csproj" />
+    <ProjectReference Include="../Oversight.Synthetic/Oversight.Synthetic.csproj" />
+    <ProjectReference Include="../Oversight.Systems/Oversight.Systems.csproj" />
+    <ProjectReference Include="../Oversight.Tools/Oversight.Tools.csproj" />
+    <ProjectReference Include="../Oversight.Agents/Oversight.Agents.csproj" />
+    <ProjectReference Include="../Oversight.Governance/Oversight.Governance.csproj" />
+    <ProjectReference Include="../Oversight.Workflow/Oversight.Workflow.csproj" />
+    <ProjectReference Include="../Oversight.Intake/Oversight.Intake.csproj" />
+    <ProjectReference Include="../../eval/Oversight.Eval.Core/Oversight.Eval.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <PackageReference Include="OpenTelemetry" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Exporter.Console" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+  </ItemGroup>
+
+</Project>

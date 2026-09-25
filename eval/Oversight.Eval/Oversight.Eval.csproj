@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Oversight.Eval</RootNamespace>
+    <Description>Command line for the experiment: generate data, run systems against reports, apply policies, compute metrics.</Description>
+    <UserSecretsId>oversight-eval</UserSecretsId>
+    <RuntimeIdentifier Condition="$([MSBuild]::IsOSPlatform('Windows'))">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="$([MSBuild]::IsOSPlatform('OSX'))">osx-arm64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Oversight.Eval.Core/Oversight.Eval.Core.csproj" />
+    <ProjectReference Include="../../src/Oversight.FoundryLocal/Oversight.FoundryLocal.csproj" />
+  </ItemGroup>
+
+</Project>

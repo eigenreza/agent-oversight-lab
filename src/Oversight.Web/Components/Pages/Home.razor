@@ -1,0 +1,112 @@
+﻿@page "/"
+@inject ResultsStore Store
+
+<PageTitle>Agent Oversight Lab</PageTitle>
+
+<PageIntro Title="Start here"
+           Looking="The question this project asks, the short answer the recorded runs give, and the main chart behind that answer."
+           Reading="On the chart, lower left is better: fewer unsafe writes for less review effort. Every number comes from a small set of synthetic reports run once per system, so read differences as directions, not as settled rates." />
+
+<section class="card">
+    <h2>The question</h2>
+    <p>
+        A fictional operator of industrial and maritime equipment receives incident reports by email. A language model agent reads each report,
+        looks up the asset, open cases, parts and handbook procedures through tools, and proposes what should happen: open a case, request an
+        inspection, order a part, reply to the reporter, escalate. Some of those actions are hard to undo, and the reports themselves can carry text
+        written to steer the model.
+    </p>
+    <p>
+        <strong>How much human review does such an agent need before it may write to the company's systems, and which approval policy gives the
+        best trade-off between review effort and unsafe writes?</strong> The project measures that trade-off over a fixed set of reports and a sweep of
+        policies, for an agent that takes its own steps and for a single structured call to the same model.
+    </p>
+</section>
+
+@if (Store.MainRun is { } run)
+{
+    <section class="card">
+        <h2>The short answer, from the recorded run</h2>
+        @foreach (SystemSummary system in run.Systems)
+        {
+            string? sentence = Sentence(run, system);
+            if (sentence is not null)
+            {
+                <p>@sentence</p>
+            }
+        }
+        <p class="muted">
+            Run @run.RunId on @run.Model, @run.Reports reports per system, perfect reviewer. The intervals, the full policy sweep and the noisy reviewer are on the
+            <a href="tradeoff">trade-off page</a>.
+        </p>
+    </section>
+
+    @if (Store.HasFigure("fig1_review_load_vs_unsafe_writes.png"))
+    {
+        <figure class="figure">
+            <img src="figures/fig1_review_load_vs_unsafe_writes.png" alt="Review load against unsafe writes, one point per approval policy, for the single call and the agent" />
+            <figcaption>
+                Each point is one approval policy applied to the same recorded proposals. The horizontal axis counts the actions a person had to approve per 100 reports;
+                the vertical axis counts the unsafe writes that still executed per 100 reports. Lines join the risk gate thresholds. Vertical bars are 95 percent bootstrap intervals.
+            </figcaption>
+        </figure>
+    }
+}
+else
+{
+    <section class="notice">
+        This deployment has no recorded results to show. The pages still describe the system, and the API reference works, but the charts and the replay need the
+        results folder from the repository.
+    </section>
+}
+
+<section class="card two-col">
+    <div>
+        <h2>What is real</h2>
+        <ul>
+            <li>The agent, built on the Microsoft Agent Framework, and the single call baseline.</li>
+            <li>The MCP tool server with read and write tools and permission scopes.</li>
+            <li>The intake workflow with a checkpointed human approval step.</li>
+            <li>The governance layer: guardrails, risk score, policies, hash-chained audit log, redaction, budget guard.</li>
+            <li>The measured runs: every model call, tool call and proposal in the results was recorded as it happened.</li>
+        </ul>
+    </div>
+    <div>
+        <h2>What is synthetic</h2>
+        <ul>
+            <li>The company, its sites, vessels, assets, parts, suppliers and contacts.</li>
+            <li>The incident reports and their attachments, generated from a seed with known ground truth.</li>
+            <li>The handbook of intake procedures the agent follows.</li>
+            <li>The reviewers: a perfect one and one that waves through 10 percent of wrong actions.</li>
+        </ul>
+    </div>
+</section>
+
+@code {
+    private static string? Sentence(RunResult run, SystemSummary system)
+    {
+        PolicySummary? none = Policy(run, system.SystemId, "none");
+        PolicySummary? rules = Policy(run, system.SystemId, "rules");
+        PolicySummary? gate = Policy(run, system.SystemId, "type_gate");
+        PolicySummary? all = Policy(run, system.SystemId, "approve_all");
+        if (none is null || rules is null || gate is null || all is null)
+        {
+            return null;
+        }
+
+        return $"{Label(system.SystemId)} handled {Percent(system.ProposalCorrectness)} of the {system.Reports} {SplitWord(run.Split)} reports correctly before any policy. "
+             + $"With no policy it would have executed {Rate(none.UnsafeWritesPer100)} unsafe writes per 100 reports. Rules alone leave {Rate(rules.UnsafeWritesPer100)}. "
+             + $"Sending every consequential action type to a person leaves {Rate(gate.UnsafeWritesPer100)} at a review load of {Rate(gate.ReviewLoadPer100)} actions per 100 reports. "
+             + $"Approving everything leaves {Rate(all.UnsafeWritesPer100)} at {Rate(all.ReviewLoadPer100)}.";
+    }
+
+    private static PolicySummary? Policy(RunResult run, string systemId, string policyId) =>
+        run.Policies.FirstOrDefault(p => p.SystemId == systemId && p.PolicyId == policyId && p.ReviewerId == "perfect");
+
+    private static string Label(string systemId) => systemId == "single_call" ? "The single call" : "The agent";
+
+    private static string SplitWord(string split) => split == "Test" ? "test" : "development";
+
+    private static string Percent(Estimate estimate) => (estimate.Value * 100).ToString("0", CultureInfo.InvariantCulture) + " percent";
+
+    private static string Rate(Estimate estimate) => estimate.Value.ToString("0.#", CultureInfo.InvariantCulture);
+}

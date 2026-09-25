@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Oversight.Synthetic</RootNamespace>
+    <Description>Seeded synthetic reports with exact ground truth, the procedures handbook and seed data for the mock systems.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Oversight.Domain/Oversight.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

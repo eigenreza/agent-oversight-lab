@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>Oversight.Systems</RootNamespace>
+    <Description>Mock enterprise systems: cases, assets, parts and orders, contacts and mail outbox as minimal APIs over SQLite.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <UserSecretsId>oversight-systems</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Oversight.Domain/Oversight.Domain.csproj" />
+    <ProjectReference Include="../Oversight.Synthetic/Oversight.Synthetic.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Dapper" />
+  </ItemGroup>
+
+</Project>

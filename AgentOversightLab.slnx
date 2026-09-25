@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/eval/">
+    <Project Path="eval/Oversight.Eval.Core/Oversight.Eval.Core.csproj" />
+    <Project Path="eval/Oversight.Eval/Oversight.Eval.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Oversight.Agents/Oversight.Agents.csproj" />
+    <Project Path="src/Oversight.Domain/Oversight.Domain.csproj" />
+    <Project Path="src/Oversight.FoundryLocal/Oversight.FoundryLocal.csproj" />
+    <Project Path="src/Oversight.Governance/Oversight.Governance.csproj" />
+    <Project Path="src/Oversight.Intake/Oversight.Intake.csproj" />
+    <Project Path="src/Oversight.Synthetic/Oversight.Synthetic.csproj" />
+    <Project Path="src/Oversight.Systems/Oversight.Systems.csproj" />
+    <Project Path="src/Oversight.Tools/Oversight.Tools.csproj" />
+    <Project Path="src/Oversight.Web/Oversight.Web.csproj" />
+    <Project Path="src/Oversight.Workflow/Oversight.Workflow.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Oversight.IntegrationTests/Oversight.IntegrationTests.csproj" />
+    <Project Path="tests/Oversight.UnitTests/Oversight.UnitTests.csproj" />
+  </Folder>
+</Solution>

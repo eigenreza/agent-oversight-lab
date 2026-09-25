@@ -1,0 +1,60 @@
+# Private working notes
+_admin/
+
+# Secrets and local configuration
+.env
+.env.*
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+*.secrets.json
+*.user
+*.token
+*.pem
+*.pfx
+github-token*
+budget-state*.json
+
+# Build output
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+TestResults/
+*.binlog
+*.swp
+*~
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/*.db
+
+# Local model caches and runtimes
+.foundry/
+.ollama/
+.cache/
+models/
+model-cache/
+*.gguf
+*.onnx
+*.onnx.data
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+results/cache/

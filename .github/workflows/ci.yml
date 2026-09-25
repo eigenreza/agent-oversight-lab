@@ -1,0 +1,60 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build (warnings are errors in CI)
+        run: dotnet build --no-restore --configuration Release -p:ContinuousIntegrationBuild=true
+
+      - name: Test
+        run: dotnet test --no-build --configuration Release --logger "trx;LogFileName=tests.trx"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: analysis/requirements.txt
+
+      - name: Analysis on committed results
+        run: |
+          python -m pip install -r analysis/requirements.txt
+          if [ -f results/summary.json ]; then
+            python analysis/figures.py
+          else
+            echo "results/summary.json is not committed yet; skipping the figures."
+          fi
+
+      - name: Generated tables match the committed results
+        run: |
+          if ! git diff --exit-code -- README.md results/figures/headline_numbers.md; then
+            echo "::error::README.md or headline_numbers.md differs from what analysis/figures.py writes. Run it and commit the result."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results-and-figures
+          path: |
+            **/TestResults/*.trx
+            results/figures/
+          if-no-files-found: ignore

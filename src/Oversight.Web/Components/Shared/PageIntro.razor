@@ -1,0 +1,28 @@
+<section class="intro">
+    <h1>@Title</h1>
+    <div class="intro-grid">
+        <div class="intro-box">
+            <h2>What you are looking at</h2>
+            <p>@Looking</p>
+        </div>
+        <div class="intro-box">
+            <h2>How to read it</h2>
+            <p>@Reading</p>
+        </div>
+    </div>
+    @ChildContent
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Looking { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Reading { get; set; } = string.Empty;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

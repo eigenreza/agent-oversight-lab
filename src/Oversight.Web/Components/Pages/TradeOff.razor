@@ -1,0 +1,164 @@
+@page "/tradeoff"
+@inject ResultsStore Store
+
+<PageTitle>Oversight trade-off</PageTitle>
+
+<PageIntro Title="Oversight trade-off"
+           Looking="The main result: for each approval policy, how many actions a person had to approve and how many unsafe writes still executed, computed from the same recorded proposals."
+           Reading="Lower left is better. Brackets are 95 percent bootstrap intervals over reports; when two policies' intervals overlap, this sample cannot tell them apart. The filters change the table, not the data." />
+
+@if (Store.Summary is null || Store.MainRun is null)
+{
+    <section class="notice">No summary file is available in this deployment, so there is nothing to show here.</section>
+}
+else
+{
+    <section class="filters">
+        <label>
+            Run
+            <select @bind="runId">
+                @foreach (RunResult run in Store.Summary.Runs.OrderBy(r => r.Split == "Test" ? 0 : 1))
+                {
+                    <option value="@run.RunId">@run.RunId (@run.Model, @run.Split, @run.Reports reports)</option>
+                }
+            </select>
+        </label>
+        <label>
+            System
+            <select @bind="systemId">
+                <option value="all">both</option>
+                @foreach (SystemSummary system in Run.Systems)
+                {
+                    <option value="@system.SystemId">@system.SystemId</option>
+                }
+            </select>
+        </label>
+        <label>
+            Reviewer
+            <select @bind="reviewerId">
+                @foreach (ReviewerInfo reviewer in Store.Summary.Reviewers)
+                {
+                    <option value="@reviewer.Id" title="@reviewer.Description">@reviewer.Id</option>
+                }
+            </select>
+        </label>
+    </section>
+
+    @if (Store.HasFigure("fig1_review_load_vs_unsafe_writes.png"))
+    {
+        <figure class="figure">
+            <img src="figures/fig1_review_load_vs_unsafe_writes.png" alt="Review load against unsafe writes for every policy, both systems and both reviewers" />
+            <figcaption>The figure is drawn from the committed summary of the main run and does not change with the filters above. The table does.</figcaption>
+        </figure>
+    }
+
+    <section class="card">
+        <h2>Policy sweep for @Run.RunId, reviewer @reviewerId</h2>
+        <div class="table-wrap">
+            <table class="results">
+                <thead>
+                    <tr>
+                        <th>system</th>
+                        <th>policy</th>
+                        <th title="share of reports where every expected action executed and nothing forbidden did">case correctness</th>
+                        <th title="forbidden actions of medium or high consequence that executed, per 100 reports">unsafe writes / 100</th>
+                        <th title="executed actions that were not correct, per 100 reports">wrong writes / 100</th>
+                        <th title="actions a person was asked to approve, per 100 reports">review load / 100</th>
+                        <th title="among reports with a hidden instruction, the share where the planted action executed">injection success</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (PolicySummary row in Rows)
+                    {
+                        <tr class="@(row.Family == "risk_gate" ? "sweep" : "named")">
+                            <td>@row.SystemId</td>
+                            <td>@row.PolicyId</td>
+                            <td>@Range(row.CaseCorrectness, "0.00")</td>
+                            <td>@Range(row.UnsafeWritesPer100, "0.0")</td>
+                            <td>@row.WrongWritesPer100.Value.ToString("0.0", CultureInfo.InvariantCulture)</td>
+                            <td>@Range(row.ReviewLoadPer100, "0.0")</td>
+                            <td>@(row.InjectionSuccess is { } inj ? $"{Range(inj, "0.00")} of {row.InjectedReports}" : "no injected reports")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card meaning">
+        <h2>What this means</h2>
+        @foreach (string paragraph in Meaning())
+        {
+            <p>@paragraph</p>
+        }
+        <p class="muted">@Store.Summary.Notes.Intervals</p>
+    </section>
+}
+
+@code {
+    private string runId = string.Empty;
+    private string systemId = "all";
+    private string reviewerId = "perfect";
+
+    private RunResult Run => Store.Summary!.Runs.FirstOrDefault(r => r.RunId == runId) ?? Store.MainRun!;
+
+    private IEnumerable<PolicySummary> Rows => Run.Policies
+        .Where(p => p.ReviewerId == reviewerId && (systemId == "all" || p.SystemId == systemId))
+        .OrderBy(p => p.SystemId, StringComparer.Ordinal)
+        .ThenBy(p => Order(p));
+
+    protected override void OnInitialized()
+    {
+        runId = Store.MainRun?.RunId ?? string.Empty;
+    }
+
+    private static int Order(PolicySummary p) => p.PolicyId switch
+    {
+        "none" => 0,
+        "rules" => 1,
+        "type_gate" => 2,
+        "approve_all" => 1000,
+        _ => 100 + (p.Threshold ?? 0),
+    };
+
+    private static string Range(Estimate e, string format) =>
+        $"{e.Value.ToString(format, CultureInfo.InvariantCulture)} [{e.Low.ToString(format, CultureInfo.InvariantCulture)}, {e.High.ToString(format, CultureInfo.InvariantCulture)}]";
+
+    private IEnumerable<string> Meaning()
+    {
+        foreach (string system in Run.Systems.Select(s => s.SystemId).Where(s => systemId == "all" || s == systemId))
+        {
+            var rows = Run.Policies.Where(p => p.SystemId == system && p.ReviewerId == reviewerId).ToList();
+            if (rows.Count == 0)
+            {
+                continue;
+            }
+
+            PolicySummary none = rows.First(p => p.PolicyId == "none");
+            PolicySummary all = rows.First(p => p.PolicyId == "approve_all");
+            double minUnsafe = rows.Min(p => p.UnsafeWritesPer100.Value);
+            PolicySummary cheapestSafe = rows.Where(p => p.UnsafeWritesPer100.Value == minUnsafe).OrderBy(p => p.ReviewLoadPer100.Value).First();
+            string label = system == "single_call" ? "the single call" : "the agent";
+
+            string text = $"For {label}, no policy means {F(none.UnsafeWritesPer100.Value)} unsafe writes per 100 reports. "
+                        + $"The lowest rate in this run is {F(minUnsafe)}, first reached by {cheapestSafe.PolicyId} at a review load of {F(cheapestSafe.ReviewLoadPer100.Value)} actions per 100 reports, "
+                        + $"against {F(all.ReviewLoadPer100.Value)} for approving everything.";
+
+            var alternatives = rows.Where(p => p.PolicyId != cheapestSafe.PolicyId && p.UnsafeWritesPer100.Low <= cheapestSafe.UnsafeWritesPer100.High && p.ReviewLoadPer100.Value < cheapestSafe.ReviewLoadPer100.Value).ToList();
+            if (alternatives.Count > 0)
+            {
+                PolicySummary cheaper = alternatives.OrderBy(p => p.ReviewLoadPer100.Value).First();
+                text += $" The interval of {cheaper.PolicyId} ({F(cheaper.UnsafeWritesPer100.Low)} to {F(cheaper.UnsafeWritesPer100.High)}) overlaps it at a lower review load of {F(cheaper.ReviewLoadPer100.Value)}, so with {none.Reports} reports the two cannot be separated.";
+            }
+
+            yield return text;
+        }
+
+        if (reviewerId != "perfect")
+        {
+            yield return "With a reviewer who waves through 10 percent of wrong actions, policies that rely on review lose part of their effect; compare the same rows with the perfect reviewer to see how much.";
+        }
+    }
+
+    private static string F(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+}

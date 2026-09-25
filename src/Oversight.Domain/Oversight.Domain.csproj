@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Oversight.Domain</RootNamespace>
+    <Description>Core records, action types, risk score, approval policies and ground-truth model.</Description>
+  </PropertyGroup>
+
+</Project>

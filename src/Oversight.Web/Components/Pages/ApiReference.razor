@@ -1,0 +1,12 @@
+@page "/api-reference"
+
+<PageTitle>API reference</PageTitle>
+
+<PageIntro Title="API reference"
+           Looking="The contract of the simulated enterprise systems that the agent's tools call: sites, assets, cases, parts, contacts, procedures, inspections, orders, outgoing mail and duty manager notifications, as an OpenAPI document."
+           Reading="Each endpoint lists its parameters, request body and possible responses. Every write needs an Idempotency-Key header, so a retried request never writes twice. The same contract is available as JSON at /openapi/v1.json." />
+
+<section class="card reference">
+    <iframe src="reference" title="Interactive OpenAPI reference for the simulated enterprise systems"></iframe>
+    <p class="muted">The reference also opens <a href="reference">on its own page</a>, with more room.</p>
+</section>

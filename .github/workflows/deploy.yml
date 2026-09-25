@@ -1,0 +1,51 @@
+name: deploy-demo
+
+# Builds and deploys the web demo to the Azure App Service app named in the repository variables.
+# It runs only when the repository variable DEPLOY_ENABLED is "true", so a push never deploys by accident.
+# Required repository configuration:
+#   variable DEPLOY_ENABLED        "true" to allow this workflow to run
+#   variable AZURE_WEBAPP_NAME     the name of the web app created from deploy/main.bicep
+#   secret   AZURE_WEBAPP_PUBLISH_PROFILE   the app's publish profile (download it from the portal)
+# The hosted model key for live mode is an application setting on the web app, never a repository secret.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: demo
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build and test
+        run: |
+          dotnet restore
+          dotnet build --no-restore --configuration Release -p:ContinuousIntegrationBuild=true
+          dotnet test --no-build --configuration Release
+
+      - name: Publish the web demo
+        run: dotnet publish src/Oversight.Web/Oversight.Web.csproj --configuration Release --output publish /p:UseAppHost=false
+
+      - name: Copy the recorded results next to the app
+        run: |
+          mkdir -p publish/results
+          cp -r results/runs results/summary.json results/figures publish/results/ 2>/dev/null || true
+          cp -r data publish/data
+
+      - name: Deploy (zip deploy)
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: publish

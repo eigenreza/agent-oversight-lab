@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Oversight.Workflow</RootNamespace>
+    <Description>The live intake workflow with policy checks, human approval and checkpointing.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Oversight.Domain/Oversight.Domain.csproj" />
+    <ProjectReference Include="../Oversight.Agents/Oversight.Agents.csproj" />
+    <ProjectReference Include="../Oversight.Governance/Oversight.Governance.csproj" />
+    <ProjectReference Include="../Oversight.Tools/Oversight.Tools.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Agents.AI" />
+    <PackageReference Include="Microsoft.Agents.AI.Workflows" />
+  </ItemGroup>
+
+</Project>

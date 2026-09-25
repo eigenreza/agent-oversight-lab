@@ -1,0 +1,45 @@
+@using Oversight.Governance.Audit
+
+<p class="@(Verification.IsIntact ? "verify-ok" : "verify-bad")">
+    @if (Verification.IsIntact)
+    {
+        <text>Chain intact: @Verification.EntriesChecked entries verified, head hash @Short(Verification.HeadHash).</text>
+    }
+    else
+    {
+        <text>Chain broken at entry @Verification.BrokenAtSequence: @Verification.Problem</text>
+    }
+</p>
+<div class="table-wrap">
+    <table class="results audit">
+        <thead>
+            <tr><th>#</th><th>event</th><th>actor</th><th>summary</th><th>previous</th><th>hash</th></tr>
+        </thead>
+        <tbody>
+            @foreach (AuditEvent e in Events)
+            {
+                <tr style="@(Highlight == e.Sequence ? "background:#fbe3e1" : string.Empty)">
+                    <td>@e.Sequence</td>
+                    <td>@e.Kind</td>
+                    <td>@e.Actor</td>
+                    <td style="white-space:normal">@e.Summary</td>
+                    <td class="hash">@Short(e.PreviousHash)</td>
+                    <td class="hash">@Short(e.Hash)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<AuditEvent> Events { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public AuditVerification Verification { get; set; } = default!;
+
+    [Parameter]
+    public long? Highlight { get; set; }
+
+    private static string Short(string? hash) => string.IsNullOrEmpty(hash) ? string.Empty : hash.Length <= 12 ? hash : hash[..12];
+}

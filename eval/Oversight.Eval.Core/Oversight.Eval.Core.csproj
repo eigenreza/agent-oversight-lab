@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Oversight.Eval</RootNamespace>
+    <Description>Experiment harness logic: run records, policy sweep, metrics with bootstrap intervals, result files.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Oversight.Domain/Oversight.Domain.csproj" />
+    <ProjectReference Include="../../src/Oversight.Synthetic/Oversight.Synthetic.csproj" />
+    <ProjectReference Include="../../src/Oversight.Systems/Oversight.Systems.csproj" />
+    <ProjectReference Include="../../src/Oversight.Tools/Oversight.Tools.csproj" />
+    <ProjectReference Include="../../src/Oversight.Agents/Oversight.Agents.csproj" />
+    <ProjectReference Include="../../src/Oversight.Governance/Oversight.Governance.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OpenTelemetry" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Exporter.Console" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+  </ItemGroup>
+
+</Project>
