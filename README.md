@@ -2,7 +2,7 @@
 
 **Live demo:** https://agent-oversight-lab.azurewebsites.net
 
-How much human review does an agentic system, a generative language model that takes its own steps with tools, need before it can be trusted to write to enterprise systems? A fictional operator of industrial and maritime equipment receives incident reports by email, and an agent built with the Microsoft Agent Framework reads each one, looks things up through MCP tools and proposes actions. The project measures, over a fixed set of reports and a sweep of approval policies, how much review each policy asks of people and how many unsafe writes it still lets through.
+How much human review does an agentic system, a generative language model that takes its own steps with tools, need before it can be trusted to write to enterprise systems? The setting is a realistic simulated operating environment: a company that runs cranes, pumps and ships, with its own systems for equipment, cases and purchasing, and synthetic incident reports whose correct actions, forbidden actions and planted instructions are known in advance. An agent built with the Microsoft Agent Framework reads each report, looks things up through MCP tools and proposes actions. The project measures, over a fixed set of reports and a sweep of approval policies, how much review each policy asks of people and how many unsafe writes it still lets through.
 
 ## The question and the short answer
 
@@ -38,7 +38,7 @@ flowchart LR
 3. Deterministic guardrails, a documented risk score and the chosen approval policy decide which proposals execute, which a person must approve, and which are blocked.
 4. Approved actions execute against the simulated enterprise systems with idempotency keys, and every step is written to a hash-chained audit log.
 
-The company, its reports and its handbook are synthetic and generated from a seed. The framework, the tool server, the workflow, the governance layer and the measured runs are real.
+The operating environment is simulated: the company, its reports and its handbook are synthetic and generated from a seed. Synthetic data is a deliberate choice, because it gives ground truth to measure against. The agent framework, the tools, the workflow, the governance layer and the recorded model runs are real. Nothing here describes real customers, real incidents or a production system.
 
 ## What is measured
 
@@ -137,7 +137,7 @@ The harness spaces its requests, keeps to a daily budget and stops cleanly when 
 | Path | What is in it |
 |---|---|
 | `src/Oversight.Domain` | records, action types, guardrails, risk score, approval policies, ground truth |
-| `src/Oversight.Synthetic` | the fictional company, the handbook and the seeded report generator |
+| `src/Oversight.Synthetic` | the simulated company, its handbook and the seeded generator of synthetic reports |
 | `src/Oversight.Systems` | the simulated enterprise systems: minimal APIs, OpenAPI, SQLite, idempotency |
 | `src/Oversight.Tools` | the MCP tool server with read and write tools and permission scopes |
 | `src/Oversight.Agents` | the agent and the single call baseline over Microsoft.Extensions.AI |

@@ -1,6 +1,6 @@
 # Architecture
 
-The lab is one .NET solution that runs on a laptop. It contains a fictional operator's enterprise systems, an MCP tool server over them, two systems that propose actions (an agent and a single call baseline), a governance layer that decides what may execute, a durable intake workflow with a human approval step, an evaluation harness, and a web demo. This page shows the pieces at three levels of zoom, the data flows between them, and where trust boundaries sit.
+The lab is one .NET solution that runs on a laptop. It contains a simulated operating environment (the enterprise systems of a synthetic equipment operator), an MCP tool server over them, two systems that propose actions (an agent and a single call baseline), a governance layer that decides what may execute, a durable intake workflow with a human approval step, an evaluation harness, and a web demo. This page shows the pieces at three levels of zoom, the data flows between them, and where trust boundaries sit.
 
 ## Context
 

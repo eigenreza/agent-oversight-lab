@@ -639,3 +639,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
         align-items: flex-start;
     }
 }
+
+.card.two-col .span-all {
+    grid-column: 1 / -1;
+    margin: 0;
+}

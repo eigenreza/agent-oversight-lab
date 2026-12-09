@@ -8,7 +8,7 @@ public sealed class EnterpriseSystemsOptions
     /// <summary>SQLite connection string. The default keeps the database in memory for the life of the process.</summary>
     public string ConnectionString { get; set; } = InMemoryConnectionString();
 
-    /// <summary>Load the fictional company's sites, assets, parts, contacts and open cases on startup.</summary>
+    /// <summary>Load the synthetic company's sites, assets, parts, contacts and open cases on startup.</summary>
     public bool SeedCompanyData { get; set; } = true;
 
     /// <summary>Requests allowed per minute across all API clients before the API answers 429.</summary>

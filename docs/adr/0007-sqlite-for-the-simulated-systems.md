@@ -10,7 +10,7 @@ The agent writes to a case system, a procurement system, an inspection scheduler
 
 ## Decision
 
-The systems are one ASP.NET Core minimal API with OpenAPI, backed by SQLite through Microsoft.Data.Sqlite and Dapper. Each lab host opens a private in-memory database with a shared cache, seeds it from the fictional company data, and discards it on shutdown. The schema has a table per concept (sites, assets, suppliers, parts, contacts, cases, case notes, inspections, orders, cost estimates, outbound mail, notifications), a counters table for human-readable ids, and an idempotency table.
+The systems are one ASP.NET Core minimal API with OpenAPI, backed by SQLite through Microsoft.Data.Sqlite and Dapper. Each lab host opens a private in-memory database with a shared cache, seeds it from the synthetic company data, and discards it on shutdown. The schema has a table per concept (sites, assets, suppliers, parts, contacts, cases, case notes, inspections, orders, cost estimates, outbound mail, notifications), a counters table for human-readable ids, and an idempotency table.
 
 Every write endpoint requires an `Idempotency-Key` header. A repeated key with the same payload replays the stored response; the same key with a different payload is a 409. Unknown records are 404 and invalid input is 422, including business rules the system enforces itself, such as the procurement limit on automated orders. Outbound mail is a table rather than a real sender, which is the outbox pattern: the message is recorded with the write and a delivery step would read it later.
 

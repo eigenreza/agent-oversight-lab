@@ -1,6 +1,6 @@
 # The incident intake process
 
-The fictional operator runs cranes, winches, pumps, generators and vessels across sites on the Norwegian coast. People in the field report incidents and damage by email: a technician notices a leak, a vessel master reports impact damage, a supervisor forwards a supplier's quote. Intake is the step that turns those emails into cases, inspections, orders and replies. This page shows who does what before and after the agent, and where a person still decides.
+The simulated operator, a synthetic company built for this experiment, runs cranes, winches, pumps, generators and vessels across sites on the Norwegian coast. People in the field report incidents and damage by email: a technician notices a leak, a vessel master reports impact damage, a supervisor forwards a supplier's quote. Intake is the step that turns those emails into cases, inspections, orders and replies. This page shows who does what before and after the agent, and where a person still decides.
 
 ## Before automation
 

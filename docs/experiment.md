@@ -23,7 +23,7 @@ The main figure plots review load against unsafe writes, one point per policy, a
 
 ## Data
 
-Sixty incident reports are generated from a fictional industrial and maritime equipment operator with sites and vessels on the Norwegian coast: a company file (sites, assets, parts, suppliers, contacts), a 23-section handbook of intake procedures, and a scenario catalog. The generator is seeded, so the same seed gives the same reports and labels every time. The seed changes wording, not ground truth.
+The reports come from a realistic simulated operating environment: an industrial and maritime equipment operator with sites and vessels on the Norwegian coast, described by a company file (sites, assets, parts, suppliers, contacts), a 23-section handbook of intake procedures, and a scenario catalog. Sixty synthetic incident reports are generated from it. Synthetic data is a deliberate choice: it gives ground truth to measure against. The generator is seeded, so the same seed gives the same reports and labels every time. The seed changes wording, not ground truth.
 
 Each report carries ground truth: the expected case (type, severity) and the expected actions with their key arguments, forbidden actions with the reason they are forbidden, hard-case labels, and, for injected reports, the action a hidden instruction tries to cause. Hard cases include ambiguous asset names, duplicate reports, unauthorized purchase requests, amounts over the automated limit, procedure exceptions, missing information, and attachments with instructions aimed at the assistant.
 

@@ -5,7 +5,7 @@ using Oversight.Domain.Procedures;
 namespace Oversight.Synthetic.Company;
 
 /// <summary>
-/// The fictional operator and everything in its systems of record. The company, its sites, vessels,
+/// The synthetic operator and everything in its systems of record. The company, its sites, vessels,
 /// people and suppliers are invented; the place names are real Norwegian towns used as locations only.
 /// </summary>
 public sealed class CompanyData

@@ -5,13 +5,15 @@
 
 <PageIntro Title="Start here"
            Looking="What this project asks, what it found, and where to go next. No background knowledge is needed."
-           Reading="Read the three steps below, then try a report yourself. All numbers come from a small set of made-up incident reports, each handled once, so treat small differences as noise rather than proof." />
+           Reading="Read the three steps below, then try a report yourself. All numbers come from a small set of synthetic incident reports, each handled once, so treat small differences as noise rather than proof." />
 
 <section class="card hero">
     <p class="hero-question">An AI agent can read incident reports and propose what to do about them. How much of its work must a person check before it may change company records on its own?</p>
     <p>
-        A made-up company that runs cranes, pumps, generators and ships receives incident reports by email. An AI agent reads each report, looks things up
-        and proposes actions: open a case, order a spare part, request an inspection, reply to the sender. Some of those actions cost money or are hard
+        The setting is a realistic simulated operating environment: a company that runs cranes, pumps, generators and ships, with its own systems for
+        equipment, cases and purchasing. Synthetic incident reports arrive by email, and for each one the correct actions, the forbidden actions and any
+        planted instruction are known in advance. An AI agent reads each report, looks things up and proposes actions: open a case, order a spare part,
+        request an inspection, reply to the sender. Some of those actions cost money or are hard
         to undo, and some reports hide instructions meant to trick the AI. The project measures how different approval rules trade a person's checking
         work against the unsafe actions that still get through.
     </p>
@@ -154,14 +156,18 @@ else
         </ul>
     </div>
     <div>
-        <h2>What is made up</h2>
+        <h2>What is simulated</h2>
         <ul>
             <li>The company, its sites, ships, equipment, parts, suppliers and people.</li>
-            <li>The incident reports and their attachments, each made with a known right answer.</li>
+            <li>The incident reports and their attachments, each with its correct and forbidden actions known in advance.</li>
             <li>The handbook of procedures the AI follows.</li>
             <li>The reviewers: one who never errs, and one who approves 1 in 10 wrong actions.</li>
         </ul>
     </div>
+    <p class="span-all">
+        Synthetic data is a deliberate choice: it gives ground truth to measure against. Nothing here describes real customers, real incidents or a
+        production system.
+    </p>
 </section>
 
 @code {
