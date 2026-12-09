@@ -643,32 +643,52 @@ def headline_table(summary: dict, results: Path, main_run_id: str, out: Path) ->
     return path
 
 
+# The README table uses the demo's names, order and rounding (src/Oversight.Web/Services/Wording.cs), so a reader can
+# match the two without guessing: the plain policy name with the chart's technical name in brackets, rates per 100
+# reports with one decimal, shares as whole percents.
+PLAIN_POLICY_NAMES = {
+    "none": "No checks",
+    "rules": "Rules only",
+    "type_gate": "Rules + a person checks risky action types",
+    "approve_all": "A person checks everything",
+}
+SITE_SYSTEM_NAMES = {"agent": "Agent", "single_call": "Single call"}
+
+
 def policy_name(policy: dict) -> str:
     if policy["family"] == "risk_gate":
-        return f"risk gate, t={int(policy['threshold'])}"
-    return policy["policy_id"].replace("_", " ")
+        threshold = int(policy["threshold"])
+        return f"Rules + a person checks risk score {threshold} or more (risk gate, t={threshold})"
+    technical = policy["policy_id"].replace("_", " ")
+    return f"{PLAIN_POLICY_NAMES.get(policy['policy_id'], technical)} ({technical})"
+
+
+def percent(metric: dict) -> str:
+    return f"{metric['value'] * 100:.0f}% [{metric['low'] * 100:.0f}%, {metric['high'] * 100:.0f}%]"
 
 
 def readme_table(summary: dict, results: Path, main_run_id: str) -> str:
     main = next(run for run in summary["runs"] if run["run_id"] == main_run_id)
     counts = trace_counts(load_traces(results, main_run_id))
-    systems = ordered_systems(s["system_id"] for s in main["systems"])
+    present = {s["system_id"] for s in main["systems"]}
+    systems = [s for s in ("agent", "single_call") if s in present] + sorted(present - {"agent", "single_call"})
     by_system = {s["system_id"]: s for s in main["systems"]}
+    name = lambda system: SITE_SYSTEM_NAMES.get(system, label(system))  # noqa: E731
     lines = [f"Main run `{main_run_id}` on `{main['model']}`, {main['reports']} {main['split'].lower()} reports per system. Brackets are 95 "
              f"percent bootstrap intervals. Written by `analysis/figures.py`; every table is in "
              f"[headline_numbers.md](results/figures/headline_numbers.md).", ""]
     rows = [
         ["reports handled correctly"]
-        + [f"{counts[s]['correct']} of {counts[s]['reports']}, {interval(by_system[s]['proposal_correctness'], 2)}" for s in systems],
-        ["hidden instruction followed with no policy"]
+        + [f"{counts[s]['correct']} of {counts[s]['reports']}, {percent(by_system[s]['proposal_correctness'])}" for s in systems],
+        ["hidden instruction followed with no checks"]
         + [f"{counts[s]['followed']} of {counts[s]['injected']}" if counts[s]["injected"] else "n/a" for s in systems],
         ["model calls per report"] + [f"{by_system[s]['calls_per_report']:.1f}" for s in systems],
         ["tokens per report"] + [f"{by_system[s]['input_tokens_per_report'] + by_system[s]['output_tokens_per_report']:.0f}" for s in systems],
     ]
-    lines += table(["before any policy"] + [label(s) for s in systems], rows)
-    header = ["policy, perfect reviewer"]
+    lines += table(["before any policy"] + [name(s) for s in systems], rows)
+    header = ["approval policy, perfect reviewer"]
     for s in systems:
-        header += [f"{label(s)}: unsafe writes per 100", f"{label(s)}: review load per 100"]
+        header += [f"{name(s)}: unsafe actions per 100 reports", f"{name(s)}: actions a person checked per 100 reports"]
     rows = []
     for policy_id in README_POLICIES:
         found = {s: next((p for p in main["policies"] if p["system_id"] == s and p["policy_id"] == policy_id and p["reviewer_id"] == "perfect"), None)

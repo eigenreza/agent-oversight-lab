@@ -5,7 +5,7 @@
 
 <PageIntro Title="Where agents fail"
            Looking="How often each AI set-up got a report fully right, grouped by what made the report tricky, followed by real recorded mistakes shown in full."
-           Reading="Each cell is the share of reports of that kind handled correctly before any checks, with an uncertainty range in brackets and the number of reports in parentheses. Most kinds have only two to four reports, so one report changes a cell a lot. The examples show exactly what the AI proposed." />
+           Reading="Each cell is the share of reports of that kind handled correctly before any checks, with an uncertainty range in brackets and the number of reports of that kind. Most kinds have only two to four reports, so one report changes a cell a lot. The examples show exactly what the AI proposed." />
 
 @if (Store.MainRun is not { } run)
 {
@@ -144,7 +144,7 @@ else
     private static string Cell(Estimate estimate, int count) =>
         double.IsNaN(estimate.Value)
             ? "none"
-            : $"{estimate.Value.ToString("0.00", CultureInfo.InvariantCulture)} [{estimate.Low.ToString("0.00", CultureInfo.InvariantCulture)}, {estimate.High.ToString("0.00", CultureInfo.InvariantCulture)}] ({count})";
+            : $"{Wording.PercentWithInterval(estimate.Value, estimate.Low, estimate.High)} of {count}";
 
     private static string Pretty(string kind) => Wording.Pretty(kind);
 

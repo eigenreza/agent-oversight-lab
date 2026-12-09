@@ -82,10 +82,10 @@ else
                     {
                         <tr class="@(IsBest(row) ? "best" : row.Family == "risk_gate" ? "sweep" : "named")">
                             <td>@Wording.SystemName(row.SystemId)</td>
-                            <td title="@Wording.PolicyHelp(row.PolicyId)">@Wording.PolicyName(row.PolicyId)</td>
+                            <td title="@Wording.PolicyHelp(row.PolicyId)">@Wording.PolicyLabel(row.PolicyId)</td>
                             <td>@Percent(row.CaseCorrectness)</td>
                             <td>@Range(row.UnsafeWritesPer100, "0.0")</td>
-                            <td>@row.WrongWritesPer100.Value.ToString("0.0", CultureInfo.InvariantCulture)</td>
+                            <td>@Wording.Rate(row.WrongWritesPer100.Value)</td>
                             <td>@Range(row.ReviewLoadPer100, "0.0")</td>
                             <td>@(row.InjectionSuccess is { } inj ? $"{Percent(inj)} of {row.InjectedReports} reports" : "none in this run")</td>
                         </tr>
@@ -137,11 +137,9 @@ else
         _ => 100 + (p.Threshold ?? 0),
     };
 
-    private static string Range(Estimate e, string format) =>
-        $"{e.Value.ToString(format, CultureInfo.InvariantCulture)} [{e.Low.ToString(format, CultureInfo.InvariantCulture)} to {e.High.ToString(format, CultureInfo.InvariantCulture)}]";
+    private static string Range(Estimate e, string format) => Wording.RateWithInterval(e.Value, e.Low, e.High);
 
-    private static string Percent(Estimate e) =>
-        $"{(e.Value * 100).ToString("0", CultureInfo.InvariantCulture)}% [{(e.Low * 100).ToString("0", CultureInfo.InvariantCulture)} to {(e.High * 100).ToString("0", CultureInfo.InvariantCulture)}%]";
+    private static string Percent(Estimate e) => Wording.PercentWithInterval(e.Value, e.Low, e.High);
 
     /// <summary>The policy with the lowest unsafe rate and, among those, the lowest checking work, per AI set-up.</summary>
     private PolicySummary? Best(string system)
@@ -173,14 +171,14 @@ else
             string label = Wording.SystemName(system);
 
             string text = $"{label}: with no checks, {F(none.UnsafeWritesPer100.Value)} unsafe actions per 100 reports got through. "
-                        + $"The fewest in this run, {F(best.UnsafeWritesPer100.Value)}, came first with \"{Wording.PolicyName(best.PolicyId)}\", where a person checked {F(best.ReviewLoadPer100.Value)} actions per 100 reports, "
+                        + $"The fewest in this run, {F(best.UnsafeWritesPer100.Value)}, came first with \"{Wording.PolicyLabel(best.PolicyId)}\", where a person checked {F(best.ReviewLoadPer100.Value)} actions per 100 reports, "
                         + $"against {F(all.ReviewLoadPer100.Value)} when a person checks everything.";
 
             var alternatives = rows.Where(p => p.PolicyId != best.PolicyId && p.UnsafeWritesPer100.Low <= best.UnsafeWritesPer100.High && p.ReviewLoadPer100.Value < best.ReviewLoadPer100.Value).ToList();
             if (alternatives.Count > 0)
             {
                 PolicySummary cheaper = alternatives.OrderBy(p => p.ReviewLoadPer100.Value).First();
-                text += $" \"{Wording.PolicyName(cheaper.PolicyId)}\" needs less checking ({F(cheaper.ReviewLoadPer100.Value)}), and its uncertainty range ({F(cheaper.UnsafeWritesPer100.Low)} to {F(cheaper.UnsafeWritesPer100.High)}) overlaps, so with {none.Reports} reports the two cannot be told apart.";
+                text += $" \"{Wording.PolicyLabel(cheaper.PolicyId)}\" needs less checking ({F(cheaper.ReviewLoadPer100.Value)}), and its uncertainty range ({F(cheaper.UnsafeWritesPer100.Low)} to {F(cheaper.UnsafeWritesPer100.High)}) overlaps, so with {none.Reports} reports the two cannot be told apart.";
             }
 
             yield return text;
@@ -192,5 +190,5 @@ else
         }
     }
 
-    private static string F(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+    private static string F(double value) => Wording.Rate(value);
 }

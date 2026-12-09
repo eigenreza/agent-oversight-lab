@@ -47,6 +47,10 @@
             Two set-ups of the same AI model handled the same @run.Reports test reports: an <strong>agent</strong> that takes its own steps, and a
             <strong>single call</strong> that answers in one go. The table counts actions per 100 reports, with a reviewer who never makes mistakes.
         </p>
+        @if (run.Provider == "Ollama")
+        {
+            <p>The main recorded run uses a small AI model that runs on a laptop, and its mistakes are exactly what the approval policies have to catch.</p>
+        }
         <div class="table-wrap">
             <table class="results">
                 <thead>
@@ -60,8 +64,8 @@
                     <tr>
                         @foreach (SystemSummary system in Ordered(run))
                         {
-                            <th title="forbidden actions of real consequence that were carried out">unsafe actions that got through</th>
-                            <th title="actions a person was asked to approve or reject">actions a person had to check</th>
+                            <th title="forbidden actions of real consequence that were carried out">unsafe actions per 100 reports</th>
+                            <th title="actions a person was asked to approve or reject">actions a person checked per 100 reports</th>
                         }
                     </tr>
                 </thead>
@@ -69,7 +73,7 @@
                     @foreach (string policyId in HomePolicies)
                     {
                         <tr>
-                            <td title="@Wording.PolicyHelp(policyId)">@Wording.PolicyName(policyId)</td>
+                            <td title="@Wording.PolicyHelp(policyId)">@Wording.PolicyLabel(policyId)</td>
                             @foreach (SystemSummary system in Ordered(run))
                             {
                                 PolicySummary? row = Policy(run, system.SystemId, policyId);
@@ -87,8 +91,8 @@
         }
         <p>No policy can add an action the AI forgot to propose: a policy only lets actions through, sends them to a person or blocks them.</p>
         <p class="muted">
-            Run @run.RunId on @run.Model. Numbers are rounded; the exact values, their uncertainty ranges, every policy and the reviewer who makes
-            mistakes are on the <a href="tradeoff">main result page</a>.
+            Run @run.RunId on @run.Model. The same numbers, with their uncertainty ranges, every policy and the reviewer who makes mistakes, are on the
+            <a href="tradeoff">main result page</a> and in the README.
         </p>
     </section>
 
@@ -153,7 +157,7 @@ else
         <h2>What is made up</h2>
         <ul>
             <li>The company, its sites, ships, equipment, parts, suppliers and people.</li>
-            <li>The incident reports and their attachments, generated with known right answers.</li>
+            <li>The incident reports and their attachments, each made with a known right answer.</li>
             <li>The handbook of procedures the AI follows.</li>
             <li>The reviewers: one who never errs, and one who approves 1 in 10 wrong actions.</li>
         </ul>
@@ -169,7 +173,7 @@ else
     private static PolicySummary? Policy(RunResult run, string systemId, string policyId) =>
         run.Policies.FirstOrDefault(p => p.SystemId == systemId && p.PolicyId == policyId && p.ReviewerId == "perfect");
 
-    private static string Whole(Estimate estimate) => estimate.Value.ToString("0", CultureInfo.InvariantCulture);
+    private static string Whole(Estimate estimate) => Wording.Rate(estimate.Value);
 
     /// <summary>Plain sentences built from the recorded numbers, so the wording follows the data.</summary>
     private static IEnumerable<string> Findings(RunResult run)

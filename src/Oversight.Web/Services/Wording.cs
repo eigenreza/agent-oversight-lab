@@ -55,6 +55,30 @@ public static class Wording
         _ => Pretty(policyId),
     };
 
+    /// <summary>The short technical name the charts and the documentation use, such as "type gate".</summary>
+    public static string PolicyTechnicalName(string policyId) => policyId switch
+    {
+        "type_gate" => "type gate",
+        "approve_all" => "approve all",
+        _ when TryThreshold(policyId, out int threshold) => $"risk gate, t={threshold}",
+        _ => policyId,
+    };
+
+    /// <summary>The plain name with the technical name in brackets, as used in every table on the site and in the README.</summary>
+    public static string PolicyLabel(string policyId) => $"{PolicyName(policyId)} ({PolicyTechnicalName(policyId)})";
+
+    /// <summary>A rate per 100 reports, one decimal: 68.9.</summary>
+    public static string Rate(double value) => value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>A rate per 100 reports with its interval: 68.9 [40.0, 100.0].</summary>
+    public static string RateWithInterval(double value, double low, double high) => $"{Rate(value)} [{Rate(low)}, {Rate(high)}]";
+
+    /// <summary>A share as a whole percent: 31%.</summary>
+    public static string Percent(double share) => (share * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%";
+
+    /// <summary>A share with its interval as whole percents: 31% [18%, 44%].</summary>
+    public static string PercentWithInterval(double value, double low, double high) => $"{Percent(value)} [{Percent(low)}, {Percent(high)}]";
+
     /// <summary>What the policy does, in one sentence.</summary>
     public static string PolicyHelp(string policyId) => policyId switch
     {
